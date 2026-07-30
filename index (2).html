@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Générateur de Devis Professionnel">
+  <meta name="theme-color" content="#1a5490">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Devis">
+  <title>Générateur de Devis</title>
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 16px; background: #f9f9f9; overflow: hidden; }
+    body { display: flex; flex-direction: column; }
+    .content-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 1rem; padding-top: max(1rem, env(safe-area-inset-top)); padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .form-group { margin-bottom: 1.5rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="number"], textarea, select { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; font-family: inherit; -webkit-appearance: none; appearance: none; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #1a5490; box-shadow: 0 0 0 3px rgba(26, 84, 144, 0.1); }
+    textarea { resize: vertical; min-height: 100px; }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a5490' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.2em; padding-right: 2.5rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    button { padding: 0.75rem 1.5rem; background: #1a5490; color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    button:active { background: #0d2a47; }
+    .btn-block { width: 100%; display: block; }
+    .btn-secondary { background: #f0f0f0; color: #333; border: 1px solid #ddd; }
+    .btn-danger { background: #d32f2f; }
+    .tabs-nav { display: flex; border-top: 1px solid #ddd; background: white; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .tabs-nav button { flex: 1; min-width: 60px; padding: 0.9rem 0.6rem; border: none; background: none; color: #999; font-size: 12px; font-weight: 500; cursor: pointer; border-top: 3px solid transparent; margin: 0; }
+    .tabs-nav button:active { background: #f9f9f9; }
+    .tabs-nav button.active { color: #1a5490; border-top-color: #1a5490; }
+    .alert { padding: 1rem; margin-bottom: 1rem; border-radius: 6px; background: #e3f2fd; color: #1565c0; border-left: 4px solid #2196f3; }
+    .card { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h3 { margin-bottom: 1rem; color: #1a5490; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .checkbox-group label { display: flex; align-items: center; margin: 0; font-weight: normal; }
+    .checkbox-group input[type="checkbox"] { width: auto; margin-right: 0.5rem; cursor: pointer; }
+    .photo-upload { border: 2px dashed #ddd; border-radius: 6px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .photo-upload:active { border-color: #1a5490; background: #f0f8ff; }
+    .photo-upload input[type="file"] { display: none; }
+    .photo-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+    .photo-item { position: relative; border-radius: 6px; overflow: hidden; background: #f0f0f0; aspect-ratio: 1; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-item .delete { position: absolute; top: 2px; right: 2px; background: #d32f2f; color: white; border: none; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; cursor: pointer; display: none; padding: 0; }
+    .photo-item:hover .delete, .photo-item:active .delete { display: flex; align-items: center; justify-content: center; }
+    .canvas-container { border: 1px solid #ddd; border-radius: 6px; margin-bottom: 1rem; background: white; }
+    canvas { display: block; width: 100%; border-radius: 6px; }
+    .canvas-tools { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .canvas-tools button { padding: 0.5rem 1rem; font-size: 0.9rem; }
+    .summary-text { background: #f5f5f5; padding: 1rem; border-radius: 6px; border-left: 4px solid #1a5490; white-space: pre-wrap; word-wrap: break-word; font-size: 0.9rem; line-height: 1.6; font-family: monospace; }
+    .report-photo { margin-bottom: 1.5rem; page-break-inside: avoid; }
+    .report-photo img { max-width: 100%; border-radius: 6px; border: 1px solid #ddd; }
+    .report-photo-caption { font-size: 0.9rem; color: #666; margin-top: 0.5rem; font-style: italic; }
+    .archive-item { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .archive-item-info h4 { color: #1a5490; margin-bottom: 0.25rem; }
+    .archive-item-info p { font-size: 0.9rem; color: #666; }
+    .archive-item-actions { display: flex; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="content-area">
+    
+    <!-- TAB 1: CLIENT -->
+    <div class="tab-panel active" id="tab-0">
+      <div class="alert">📝 Informations client et chantier</div>
+      <div class="form-group"><label>Nom du client *</label><input type="text" id="clientName" placeholder="Dupont Jean"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Téléphone *</label><input type="tel" id="clientPhone" placeholder="06 12 34 56 78"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="clientEmail" placeholder="email@example.com"></div>
+      </div>
+      <div class="form-group"><label>Adresse du chantier *</label><textarea id="clientAddress" placeholder="123 Rue de Paris, 75000 Paris"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Date de visite</label><input type="date" id="visitDate"></div>
+        <div class="form-group"><label>Budget estimé (€)</label><input type="number" id="clientBudget" placeholder="5000" min="0"></div>
+      </div>
+      <div class="card">
+        <h3>Propriété</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Année construction</label><input type="number" id="buildYear" placeholder="2000"></div>
+          <div class="form-group"><label>Type</label><select id="propertyType"><option value="">Sélectionner...</option><option value="Maison">Maison</option><option value="Appartement">Appartement</option><option value="Commerce">Commerce</option><option value="Autre">Autre</option></select></div>
+        </div>
+        <div class="form-group"><label>Surface (m²)</label><input type="number" id="totalArea" placeholder="150"></div>
+      </div>
+    </div>
+    
+    <!-- TAB 2: ESPACES -->
+    <div class="tab-panel" id="tab-1">
+      <div class="alert">📐 Pièces, mesures et photos</div>
+      <div class="form-group">
+        <label>Ajouter une pièce</label>
+        <select id="roomTypeSelect"><option value="">Choisir...</option><option value="Chambre 1">Chambre 1</option><option value="Chambre 2">Chambre 2</option><option value="Chambre 3">Chambre 3</option><option value="Salon">Salon</option><option value="Cuisine">Cuisine</option><option value="Salle de bain">Salle de bain</option><option value="WC">WC</option><option value="Couloir">Couloir</option><option value="Escalier">Escalier</option><option value="Dressing">Dressing</option><option value="Bureau">Bureau</option><option value="Garage">Garage</option><option value="Cave">Cave</option><option value="Grenier">Grenier</option><option value="Balcon/Terrasse">Balcon/Terrasse</option><option value="Entrée">Entrée</option><option value="Buanderie">Buanderie</option><option value="Autre">Autre</option></select>
+        <button class="btn-block" onclick="addRoomFromSelect()" style="margin-top: 0.75rem;">+ Ajouter</button>
+      </div>
+      <div id="rooms-list"></div>
+    </div>
+    
+    <!-- TAB 3: PLANS -->
+    <div class="tab-panel" id="tab-2">
+      <div class="alert">🎨 Dessins et plans</div>
+      <div class="canvas-tools">
+        <button onclick="clearCanvas()">Effacer</button>
+        <label>Couleur: <input type="color" id="drawColor" value="#000000" style="width: 50px;"></label>
+        <label>Taille: <input type="range" id="drawSize" min="1" max="20" value="2" style="width: 80px;"></label>
+      </div>
+      <div class="canvas-container">
+        <canvas id="drawCanvas" width="400" height="600" style="touch-action: none;"></canvas>
+      </div>
+      <button class="btn-block" onclick="saveCanvasAsImage()">💾 Sauvegarder le dessin</button>
+    </div>
+    
+    <!-- TAB 4: ÉTAT -->
+    <div class="tab-panel" id="tab-3">
+      <div class="alert">🔍 État des installations</div>
+      <div class="card">
+        <h3>Électricité</h3>
+        <select id="electricState"><option value="">Bon / Moyen / Mauvais / Neuf</option><option value="Bon">Bon</option><option value="Moyen">Moyen</option><option value="Mauvais">Mauvais</option><option value="Neuf">Neuf</option></select>
+        <textarea id="electricNotes" placeholder="Observations..." style="margin-top: 0.75rem;"></textarea>
+        <div class="form-group" style="margin-top: 1rem;">
+          <label>Photos</label>
+          <div class="photo-upload" onclick="document.getElementById('electric-photos').click()">📸 Ajouter photos</div>
+          <input type="file" id="electric-photos" accept="image/*" multiple onchange="addStatePhotos('electric', this)">
+          <div class="photo-gallery" id="electric-photos-gallery"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Plomberie</h3>
+        <select id="plumbingState"><option value="">Bon / Moyen / Mauvais / Neuf</option><option value="Bon">Bon</option><option value="Moyen">Moyen</option><option value="Mauvais">Mauvais</option><option value="Neuf">Neuf</option></select>
+        <textarea id="plumbingNotes" placeholder="Observations..." style="margin-top: 0.75rem;"></textarea>
+        <div class="form-group" style="margin-top: 1rem;">
+          <label>Photos</label>
+          <div class="photo-upload" onclick="document.getElementById('plumbing-photos').click()">📸 Ajouter photos</div>
+          <input type="file" id="plumbing-photos" accept="image/*" multiple onchange="addStatePhotos('plumbing', this)">
+          <div class="photo-gallery" id="plumbing-photos-gallery"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Chauffage</h3>
+        <select id="heatingType"><option value="">Radiateurs / Chauffage sol / PAC / Autre</option><option value="Radiateurs">Radiateurs</option><option value="Chauffage sol">Chauffage sol</option><option value="Pompe à chaleur">Pompe à chaleur</option><option value="Autre">Autre</option></select>
+        <textarea id="heatingNotes" placeholder="Observations..." style="margin-top: 0.75rem;"></textarea>
+        <div class="form-group" style="margin-top: 1rem;">
+          <label>Photos</label>
+          <div class="photo-upload" onclick="document.getElementById('heating-photos').click()">📸 Ajouter photos</div>
+          <input type="file" id="heating-photos" accept="image/*" multiple onchange="addStatePhotos('heating', this)">
+          <div class="photo-gallery" id="heating-photos-gallery"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- TAB 5: OBSERVATIONS -->
+    <div class="tab-panel" id="tab-4">
+      <div class="alert">📌 Points importants</div>
+      <div class="form-group">
+        <label>Éléments inspectés</label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" class="checklist-item" value="Murs"> Murs</label>
+          <label><input type="checkbox" class="checklist-item" value="Plafond"> Plafond</label>
+          <label><input type="checkbox" class="checklist-item" value="Sol"> Sol</label>
+          <label><input type="checkbox" class="checklist-item" value="Fenêtres"> Fenêtres</label>
+          <label><input type="checkbox" class="checklist-item" value="Portes"> Portes</label>
+          <label><input type="checkbox" class="checklist-item" value="Humidité"> Humidité</label>
+          <label><input type="checkbox" class="checklist-item" value="Moisissure"> Moisissure</label>
+          <label><input type="checkbox" class="checklist-item" value="Fissures"> Fissures</label>
+        </div>
+      </div>
+      <div class="form-group"><label>Notes</label><textarea id="checklistNotes" placeholder="Observations importantes..."></textarea></div>
+    </div>
+    
+    <!-- TAB 6: RAPPORT + DEVIS -->
+    <div class="tab-panel" id="tab-5">
+      <div class="alert">📄 Rapport et devis</div>
+      <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem;">
+        <button class="btn-block" onclick="generateReport()">Générer le rapport</button>
+        <button class="btn-block btn-secondary" onclick="toggleEditReport()">✏️ Éditer</button>
+      </div>
+      <div id="report-content" style="display: none;">
+        <div id="report-text" class="summary-text" contenteditable="false"></div>
+        <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Photos du chantier</h3>
+        <div id="report-photos"></div>
+      </div>
+      <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+        <button class="btn-block" onclick="downloadReport()">📥 Télécharger</button>
+        <button class="btn-block btn-secondary" onclick="archiveAndNew()">💾 Archiver & Nouveau</button>
+      </div>
+    </div>
+    
+    <!-- TAB 7: ARCHIVES -->
+    <div class="tab-panel" id="tab-6">
+      <div class="alert">📚 Devis archivés</div>
+      <div id="archives-list"></div>
+      <div style="text-align: center; color: #999; margin-top: 2rem;"><p>Les devis générés s'archiveront automatiquement ici.</p></div>
+    </div>
+    
+  </div>
+  
+  <!-- TABS NAV -->
+  <div class="tabs-nav">
+    <button class="active" onclick="switchTab(0)">👤 Client</button>
+    <button onclick="switchTab(1)">📐 Espaces</button>
+    <button onclick="switchTab(2)">🎨 Plans</button>
+    <button onclick="switchTab(3)">🔍 État</button>
+    <button onclick="switchTab(4)">📌 Obs.</button>
+    <button onclick="switchTab(5)">📄 Rapport</button>
+    <button onclick="switchTab(6)">📚 Archives</button>
+  </div>
+
+  <script>
+    let rooms = [];
+    let canvasDrawing = false;
+    let statePhotos = { electric: [], plumbing: [], heating: [] };
+    
+    window.addEventListener('load', () => {
+      document.getElementById('visitDate').valueAsDate = new Date();
+      loadData();
+      renderRooms();
+      initializeCanvas();
+      loadArchives();
+    });
+    
+    function switchTab(index) {
+      saveData();
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tabs-nav button').forEach((b, i) => { b.classList.toggle('active', i === index); });
+      document.getElementById('tab-' + index).classList.add('active');
+    }
+    
+    function saveData() {
+      const data = {
+        client: { name: document.getElementById('clientName').value, phone: document.getElementById('clientPhone').value, email: document.getElementById('clientEmail').value, address: document.getElementById('clientAddress').value, visitDate: document.getElementById('visitDate').value, budget: document.getElementById('clientBudget').value, buildYear: document.getElementById('buildYear').value, propertyType: document.getElementById('propertyType').value, totalArea: document.getElementById('totalArea').value },
+        rooms: rooms,
+        technical: { electric: { state: document.getElementById('electricState').value, notes: document.getElementById('electricNotes').value }, plumbing: { state: document.getElementById('plumbingState').value, notes: document.getElementById('plumbingNotes').value }, heating: { type: document.getElementById('heatingType').value, notes: document.getElementById('heatingNotes').value } },
+        checklist: { items: Array.from(document.querySelectorAll('.checklist-item')).filter(cb => cb.checked).map(cb => cb.value), notes: document.getElementById('checklistNotes').value },
+        statePhotos: statePhotos
+      };
+      localStorage.setItem('devisData', JSON.stringify(data));
+    }
+    
+    function loadData() {
+      const saved = localStorage.getItem('devisData');
+      if (!saved) return;
+      const data = JSON.parse(saved);
+      document.getElementById('clientName').value = data.client.name || '';
+      document.getElementById('clientPhone').value = data.client.phone || '';
+      document.getElementById('clientEmail').value = data.client.email || '';
+      document.getElementById('clientAddress').value = data.client.address || '';
+      document.getElementById('visitDate').value = data.client.visitDate || '';
+      document.getElementById('clientBudget').value = data.client.budget || '';
+      document.getElementById('buildYear').value = data.client.buildYear || '';
+      document.getElementById('propertyType').value = data.client.propertyType || '';
+      document.getElementById('totalArea').value = data.client.totalArea || '';
+      rooms = data.rooms || [];
+      document.getElementById('electricState').value = data.technical.electric.state || '';
+      document.getElementById('electricNotes').value = data.technical.electric.notes || '';
+      document.getElementById('plumbingState').value = data.technical.plumbing.state || '';
+      document.getElementById('plumbingNotes').value = data.technical.plumbing.notes || '';
+      document.getElementById('heatingType').value = data.technical.heating.type || '';
+      document.getElementById('heatingNotes').value = data.technical.heating.notes || '';
+      document.querySelectorAll('.checklist-item').forEach(cb => { cb.checked = (data.checklist.items || []).includes(cb.value); });
+      document.getElementById('checklistNotes').value = data.checklist.notes || '';
+      statePhotos = data.statePhotos || { electric: [], plumbing: [], heating: [] };
+      renderStatePhotos('electric');
+      renderStatePhotos('plumbing');
+      renderStatePhotos('heating');
+    }
+    
+    function addRoomFromSelect() {
+      const select = document.getElementById('roomTypeSelect');
+      const roomType = select.value;
+      if (!roomType) { alert('Sélectionnez une pièce'); return; }
+      rooms.push({ id: Date.now(), name: roomType, length: '', width: '', area: '', photos: [], notes: '' });
+      select.value = '';
+      renderRooms();
+      saveData();
+    }
+    
+    function renderRooms() {
+      const container = document.getElementById('rooms-list');
+      container.innerHTML = '';
+      rooms.forEach((room) => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;"><h3>${room.name}</h3><button class="btn-danger" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="deleteRoom(${room.id})">✕</button></div><div class="form-row"><div class="form-group"><label>Longueur (m)</label><input type="number" step="0.1" value="${room.length}" onchange="updateRoom(${room.id}, 'length', this.value)"></div><div class="form-group"><label>Largeur (m)</label><input type="number" step="0.1" value="${room.width}" onchange="updateRoom(${room.id}, 'width', this.value)"></div></div><div class="form-group"><label>Surface (m²)</label><input type="number" step="0.1" value="${room.area}" onchange="updateRoom(${room.id}, 'area', this.value)"></div><div class="form-group"><label>Photos</label><div class="photo-upload" onclick="document.getElementById('room-photo-${room.id}').click()">📸 Ajouter photos</div><input type="file" id="room-photo-${room.id}" accept="image/*" multiple onchange="addRoomPhotos(${room.id}, this)"><div class="photo-gallery" id="room-photos-${room.id}"></div></div><div class="form-group"><label>Notes</label><textarea onchange="updateRoom(${room.id}, 'notes', this.value)">${room.notes}</textarea></div>`;
+        container.appendChild(div);
+        renderRoomPhotos(room);
+      });
+    }
+    
+    function renderRoomPhotos(room) {
+      const gallery = document.getElementById(`room-photos-${room.id}`);
+      gallery.innerHTML = '';
+      room.photos.forEach((photo, index) => {
+        const div = document.createElement('div');
+        div.className = 'photo-item';
+        div.innerHTML = `<img src="${photo}" alt="Photo"><button class="delete" onclick="deleteRoomPhoto(${room.id}, ${index})">✕</button>`;
+        gallery.appendChild(div);
+      });
+    }
+    
+    function updateRoom(id, field, value) {
+      const room = rooms.find(r => r.id === id);
+      if (room) { room[field] = value; renderRooms(); saveData(); }
+    }
+    
+    function deleteRoom(id) { rooms = rooms.filter(r => r.id !== id); renderRooms(); saveData(); }
+    
+    function addRoomPhotos(roomId, input) {
+      if (!input.files.length) return;
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      Array.from(input.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => { room.photos.push(e.target.result); renderRoomPhotos(room); saveData(); };
+        reader.readAsDataURL(file);
+      });
+    }
+    
+    function deleteRoomPhoto(roomId, photoIndex) {
+      const room = rooms.find(r => r.id === roomId);
+      if (room) { room.photos.splice(photoIndex, 1); renderRoomPhotos(room); saveData(); }
+    }
+    
+    function addStatePhotos(type, input) {
+      if (!input.files.length) return;
+      Array.from(input.files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => { statePhotos[type].push(e.target.result); renderStatePhotos(type); saveData(); };
+        reader.readAsDataURL(file);
+      });
+    }
+    
+    function renderStatePhotos(type) {
+      const gallery = document.getElementById(`${type}-photos-gallery`);
+      gallery.innerHTML = '';
+      statePhotos[type].forEach((photo, index) => {
+        const div = document.createElement('div');
+        div.className = 'photo-item';
+        div.innerHTML = `<img src="${photo}" alt="Photo"><button class="delete" onclick="deleteStatePhoto('${type}', ${index})">✕</button>`;
+        gallery.appendChild(div);
+      });
+    }
+    
+    function deleteStatePhoto(type, index) { statePhotos[type].splice(index, 1); renderStatePhotos(type); saveData(); }
+    
+    function initializeCanvas() {
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.addEventListener('mousedown', () => { canvasDrawing = true; });
+      canvas.addEventListener('mousemove', (e) => {
+        if (!canvasDrawing) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        ctx.fillStyle = document.getElementById('drawColor').value;
+        ctx.beginPath();
+        ctx.arc(x, y, document.getElementById('drawSize').value / 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      canvas.addEventListener('mouseup', () => { canvasDrawing = false; });
+      canvas.addEventListener('touchstart', () => { canvasDrawing = true; });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!canvasDrawing) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.touches[0].clientX - rect.left;
+        const y = e.touches[0].clientY - rect.top;
+        ctx.fillStyle = document.getElementById('drawColor').value;
+        ctx.beginPath();
+        ctx.arc(x, y, document.getElementById('drawSize').value / 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      canvas.addEventListener('touchend', () => { canvasDrawing = false; });
+    }
+    
+    function clearCanvas() { const canvas = document.getElementById('drawCanvas'); const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    
+    function saveCanvasAsImage() {
+      const canvas = document.getElementById('drawCanvas');
+      const image = canvas.toDataURL('image/png');
+      const room = rooms[0];
+      if (room) { room.photos.push(image); renderRoomPhotos(room); saveData(); alert('Dessin sauvegardé'); } else { alert('Créez d\'abord une pièce'); }
+    }
+    
+    function generateReport() {
+      saveData();
+      const data = JSON.parse(localStorage.getItem('devisData'));
+      let report = `RAPPORT D'INTERVENTION\n=====================================\nDate: ${new Date().toLocaleDateString('fr-FR')}\n\nCLIENT\n------\n${data.client.name} | ${data.client.phone} | ${data.client.email}\n${data.client.address}\nBudget: ${data.client.budget || 'N/A'} €\n\nPROP RIÉTÉ\n---------\nType: ${data.client.propertyType || 'N/A'} | Année: ${data.client.buildYear || 'N/A'}\nSurface: ${data.client.totalArea || 'N/A'} m²\n\nESPACES (${rooms.length})\n--------\n`;
+      rooms.forEach(room => { report += `\n${room.name}: ${room.length}m x ${room.width}m = ${room.area}m²\n  Photos: ${room.photos.length} | Notes: ${room.notes || 'Aucune'}\n`; });
+      report += `\nINSTALLATIONS\n--------------\nÉlectricité: ${data.technical.electric.state || 'N/A'} - ${data.technical.electric.notes || ''}\n  Photos: ${statePhotos.electric.length}\nPlomberie: ${data.technical.plumbing.state || 'N/A'} - ${data.technical.plumbing.notes || ''}\n  Photos: ${statePhotos.plumbing.length}\nChauffage: ${data.technical.heating.type || 'N/A'} - ${data.technical.heating.notes || ''}\n  Photos: ${statePhotos.heating.length}\n\nOBSERVATIONS\n------------\n${data.checklist.items.join(', ') || 'Aucune'}\nNotes: ${data.checklist.notes || 'Aucune'}\n\n=====================================\n`;
+      document.getElementById('report-text').textContent = report;
+      const photosDiv = document.getElementById('report-photos');
+      photosDiv.innerHTML = '';
+      rooms.forEach(room => { room.photos.forEach((photo, idx) => { const div = document.createElement('div'); div.className = 'report-photo'; div.innerHTML = `<img src="${photo}" alt="${room.name}"><div class="report-photo-caption">${room.name}</div>`; photosDiv.appendChild(div); }); });
+      if (statePhotos.electric.length > 0) { const h4 = document.createElement('h4'); h4.textContent = 'Électricité'; h4.style.marginTop = '1.5rem'; photosDiv.appendChild(h4); statePhotos.electric.forEach((photo) => { const div = document.createElement('div'); div.className = 'report-photo'; div.innerHTML = `<img src="${photo}" alt="Électricité">`; photosDiv.appendChild(div); }); }
+      if (statePhotos.plumbing.length > 0) { const h4 = document.createElement('h4'); h4.textContent = 'Plomberie'; h4.style.marginTop = '1.5rem'; photosDiv.appendChild(h4); statePhotos.plumbing.forEach((photo) => { const div = document.createElement('div'); div.className = 'report-photo'; div.innerHTML = `<img src="${photo}" alt="Plomberie">`; photosDiv.appendChild(div); }); }
+      if (statePhotos.heating.length > 0) { const h4 = document.createElement('h4'); h4.textContent = 'Chauffage'; h4.style.marginTop = '1.5rem'; photosDiv.appendChild(h4); statePhotos.heating.forEach((photo) => { const div = document.createElement('div'); div.className = 'report-photo'; div.innerHTML = `<img src="${photo}" alt="Chauffage">`; photosDiv.appendChild(div); }); }
+      document.getElementById('report-content').style.display = 'block';
+    }
+    
+    function toggleEditReport() {
+      const reportText = document.getElementById('report-text');
+      if (reportText.contentEditable === 'false') {
+        reportText.contentEditable = 'true';
+        reportText.style.backgroundColor = '#fffacd';
+        reportText.style.cursor = 'text';
+        alert('Mode édition activé. Modifie le texte puis clique "Télécharger".');
+      } else {
+        reportText.contentEditable = 'false';
+        reportText.style.backgroundColor = 'transparent';
+        reportText.style.cursor = 'default';
+      }
+    }
+    
+    function downloadReport() {
+      generateReport();
+      let html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport d'intervention</title><style>body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; } h1, h2 { color: #1a5490; } pre { background: #f5f5f5; padding: 10px; border-radius: 5px; } img { max-width: 100%; height: auto; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; } .photo-section { page-break-inside: avoid; margin: 20px 0; }</style></head><body>`;
+      html += `<pre>${document.getElementById('report-text').textContent}</pre>`;
+      const photos = document.getElementById('report-photos').querySelectorAll('img');
+      if (photos.length > 0) { html += `<h2>Photos du chantier</h2>`; photos.forEach((img, idx) => { html += `<div class="photo-section"><img src="${img.src}" alt="Photo ${idx + 1}"></div>`; }); }
+      html += `</body></html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rapport-${new Date().toISOString().split('T')[0]}.html`;
+      a.click();
+      const textBlob = new Blob([document.getElementById('report-text').textContent], { type: 'text/plain;charset=utf-8' });
+      const textUrl = URL.createObjectURL(textBlob);
+      const b = document.createElement('a');
+      b.href = textUrl;
+      b.download = `Rapport-${new Date().toISOString().split('T')[0]}.txt`;
+      b.click();
+    }
+    
+    function archiveAndNew() {
+      const data = JSON.parse(localStorage.getItem('devisData'));
+      const archives = JSON.parse(localStorage.getItem('archives')) || [];
+      archives.push({ id: Date.now(), date: new Date().toLocaleDateString('fr-FR'), client: data.client.name, data: data });
+      localStorage.setItem('archives', JSON.stringify(archives));
+      loadArchives();
+      alert('Devis archivé ! Nouveau formulaire réinitialisé.');
+      localStorage.removeItem('devisData');
+      location.reload();
+    }
+    
+    function loadArchives() {
+      const archives = JSON.parse(localStorage.getItem('archives')) || [];
+      const container = document.getElementById('archives-list');
+      container.innerHTML = '';
+      if (archives.length === 0) { container.innerHTML = '<p style="text-align: center; color: #999;">Aucun devis archivé</p>'; return; }
+      archives.reverse().forEach(archive => {
+        const div = document.createElement('div');
+        div.className = 'archive-item';
+        div.innerHTML = `<div class="archive-item-info"><h4>${archive.client}</h4><p>${archive.date}</p></div><div class="archive-item-actions"><button class="btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="loadArchive(${archive.id})">Charger</button><button class="btn-danger" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="deleteArchive(${archive.id})">Supprimer</button></div>`;
+        container.appendChild(div);
+      });
+    }
+    
+    function loadArchive(id) {
+      const archives = JSON.parse(localStorage.getItem('archives')) || [];
+      const archive = archives.find(a => a.id === id);
+      if (!archive) return;
+      localStorage.setItem('devisData', JSON.stringify(archive.data));
+      alert('Devis chargé !');
+      location.reload();
+    }
+    
+    function deleteArchive(id) {
+      if (!confirm('Supprimer ce devis ?')) return;
+      let archives = JSON.parse(localStorage.getItem('archives')) || [];
+      archives = archives.filter(a => a.id !== id);
+      localStorage.setItem('archives', JSON.stringify(archives));
+      loadArchives();
+    }
+    
+    function clearAllData() {
+      if (confirm('Êtes-vous sûr ?')) {
+        localStorage.removeItem('devisData');
+        rooms = [];
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>
