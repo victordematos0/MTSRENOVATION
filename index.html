@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Relevé de visite MTS Rénovation">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Devis MTS">
+<title>MTS Rénovation — Relevé de visite</title>
+<style>
+:root{
+  --bg:#F2F3F7; --card:#FFFFFF; --ink:#12161C; --mut:#6B7280; --line:#E4E7EC;
+  --blue:#1F5FBF; --blue-l:#EAF1FC; --green:#12A150; --red:#D1342B; --amber:#B26A00;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:17px/1.35 var(--sans);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+[hidden]{display:none!important}
+button{touch-action:manipulation}
+
+/* ---------- structure ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line)}
+.hb{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;
+  font:600 16px var(--sans);display:flex;align-items:center;gap:8px;position:relative}
+.hb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hb .n{background:var(--blue);color:#fff;border-radius:10px;font-size:12px;min-width:20px;height:20px;
+  display:flex;align-items:center;justify-content:center;padding:0 6px}
+#title{flex:1;min-width:0;text-align:center}
+#title b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title small{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+#title small.err{color:var(--red);font-weight:700}
+#btnFin{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;padding:0 20px}
+#btnFin:active{filter:brightness(.92)}
+
+#main{flex:1 1 auto;position:relative;min-height:0}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:none}
+.view.on{display:block}
+#v-plan{padding:0;overflow:hidden;background:#fff}
+#v-plan iframe{width:100%;height:100%;border:0;display:block}
+#planMissing{display:none;padding:30px;text-align:center;color:var(--mut)}
+.wrap{max-width:720px;margin:0 auto}
+.spacer{height:42vh}
+
+#tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,1fr);background:#fff;
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tab{position:relative;background:none;border:0;padding:8px 0 7px;min-height:64px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8A909B;font:600 12.5px var(--sans)}
+.tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--blue)}
+.tab .dot{position:absolute;top:5px;left:calc(50% + 9px);min-width:19px;height:19px;border-radius:10px;
+  background:var(--blue);color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;padding:0 5px;border:2px solid #fff}
+.tab .dot.warn{background:var(--red)}
+.tab .dot.ok{background:var(--green)}
+.tab .dot:empty{min-width:13px;height:13px;padding:0}
+
+/* ---------- cartes & champs ---------- */
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card>h2{margin:0 0 12px;font-size:12.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);font-weight:700}
+.f{margin-bottom:12px}
+.f:last-child{margin-bottom:0}
+.f>label,.lab{display:block;font-size:13.5px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.in{width:100%;min-height:52px;border:1px solid #D5D9E0;border-radius:12px;padding:12px 14px;
+  font:18px var(--sans);background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,191,.16)}
+textarea.in{min-height:92px;resize:vertical;line-height:1.4}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.row3{grid-template-columns:1fr 1fr 1fr}
+.trades{border:1px solid var(--line,#E3E6EB);border-radius:12px;overflow:hidden;background:#fff}
+.trade+.trade{border-top:1px solid var(--line,#E3E6EB)}
+.trade-h{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;font-size:17px;font-weight:600;text-align:left;background:none;border:0}
+.trade-h span{flex:1}
+.trade-h .cnt{font-style:normal;background:#1F5FBF;color:#fff;border-radius:999px;min-width:24px;height:24px;line-height:24px;text-align:center;font-size:14px;padding:0 7px}
+.trade-h .chev{width:20px;height:20px;stroke:#9AA2AE;fill:none;stroke-width:2;transition:transform .15s}
+.trade.open>.trade-h .chev{transform:rotate(90deg)}
+.trade-more{display:block;width:100%;min-height:48px;border:0;border-top:1px solid #E3E6EB;background:#F7F8FA;color:#1F5FBF;font:600 15.5px var(--sans)}
+.det{margin-top:10px;padding:10px 12px;background:#F3F6FB;border-radius:12px}
+.dh{display:flex;align-items:center;gap:10px}.dh .ql{flex:1;font-weight:700;font-size:16.5px;color:#174A96}
+.dg{margin-top:10px}.dg label{display:block;font:600 12.5px var(--sans);color:#6B7280;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.chips.sm{gap:6px}.chips.sm .chip{min-height:40px;padding:0 12px;font-size:15px}
+.dn{margin-top:10px;min-height:44px;font-size:16px}
+.qrow{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;background:#F3F6FB;border-radius:10px}
+.qrow .ql{flex:1;font-weight:600;font-size:16px}
+.qb{width:48px;height:44px;border-radius:10px;border:1px solid #C9D3E3;background:#fff;font-size:24px;font-weight:600;color:#1F5FBF}
+.qn{min-width:34px;text-align:center;font-size:20px}
+.qi{width:110px!important;text-align:right;min-height:44px}
+.qu{width:30px;color:#6B7280}
+.lot{padding:0;overflow:hidden}
+.lot-h{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:0 16px;background:none;border:0;text-align:left;font-size:18px}
+.lot-h b{flex:1}.lot-h .ic{font-size:24px}
+.sw{width:50px;height:30px;border-radius:15px;background:#D0D5DD;position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#1F5FBF}.sw.on::after{left:23px}
+.lot-b{padding:4px 16px 16px;border-top:1px solid #E3E6EB}
+.lrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.lrow label{flex:1;margin:0}.lrow label small{display:block;font-weight:400;color:#6B7280;font-size:12.5px;margin-top:2px}
+.lin{display:flex;align-items:center;gap:6px}.lin .qb{width:52px;height:46px}.lin .qn{min-width:38px}
+.lin .in{width:120px;text-align:right}.lin .qu{width:30px}
+.lres{margin-top:12px;background:#EAF1FC;border-radius:12px;padding:8px 14px}
+.lr{display:flex;justify-content:space-between;padding:6px 0;font-size:16px}.lr b{color:#174A96}
+.lr.big{font-size:19px;border-top:1px solid #C5D6F2;margin-top:4px;padding-top:10px}
+.trade-b{padding:2px 14px 14px}
+.trade.has>.trade-h{color:#1F5FBF}
+.row2{grid-template-columns:1fr 1fr}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.alert{margin-top:10px;padding:11px 13px;border-radius:12px;background:#FFF4E0;color:#7A4A00;font-size:14.5px;font-weight:600}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:0 17px;border-radius:23px;border:1px solid #D5D9E0;background:#fff;
+  font:600 16px var(--sans);color:var(--ink)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.add{border-style:dashed;color:var(--blue);background:var(--blue-l);border-color:#B8CDEE}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#E8EAEE;border-radius:13px;padding:3px;gap:3px}
+.seg button{min-height:46px;border:0;border-radius:10px;background:transparent;font:600 15.5px var(--sans);color:#3B4250}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button.on[data-t=ok]{color:var(--green)}
+.seg button.on[data-t=mid]{color:var(--amber)}
+.seg button.on[data-t=n]{color:#1F5FBF}
+.chk-g{margin:14px 0 6px;font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.5px;color:#6B7280}
+.chk{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #EEF0F3}
+.chk>span{flex:1;font-size:16px}.chk .seg{width:190px;flex:0 0 190px}
+.seg button.on[data-t=bad]{color:var(--red)}
+
+.btn{min-height:50px;padding:0 18px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;font:600 16px var(--sans);width:100%}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.dng{color:var(--red);border-color:#EFC7C3}
+.btn.dng.armed{background:var(--red);color:#fff;border-color:var(--red)}
+.btn+.btn{margin-top:10px}
+
+/* ---------- pièces ---------- */
+.room{background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.room-h{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:66px;width:100%;
+  background:none;border:0;text-align:left}
+.room-h .ti{flex:1;min-width:0}
+.room-h b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-h small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.room-h .chev{width:22px;height:22px;stroke:#9AA2AE;fill:none;stroke-width:2;transition:transform .15s}
+.room.open .chev{transform:rotate(90deg)}
+.room-b{display:none;padding:4px 16px 18px;border-top:1px solid var(--line)}
+.room.open .room-b{display:block}
+.room-b .f{margin-top:14px}
+.calc{margin-top:10px;padding:11px 14px;border-radius:12px;background:var(--blue-l);color:var(--blue);font-weight:700;font-size:16px}
+.calc:empty{display:none}
+.has-ll .m2d{display:none}
+.empty{padding:30px 10px;text-align:center;color:var(--mut)}
+
+/* ---------- photos ---------- */
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ph .t,.ph .add{aspect-ratio:1;border-radius:12px;overflow:hidden;padding:0}
+.ph .t{border:0;background:#E8EAEE}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .add{border:2px dashed #B3BDCC;background:#fff;color:var(--blue);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font:600 14px var(--sans)}
+.ph .add svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- feuilles, messages ---------- */
+#sheetBg{position:fixed;inset:0;background:rgba(10,14,20,.4);z-index:50;display:none}
+#sheetBg.on{display:block}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:#fff;
+  border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));
+  max-width:760px;margin:0 auto;z-index:51;display:none;box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+#sheet.on{display:block}
+#sheet h3{margin:0 0 4px;font-size:21px}
+#sheet .sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.mq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#FFF8EC;border:1px solid #F5DDB0;
+  border-radius:12px;padding:12px 14px;margin-bottom:8px;min-height:50px;font:600 16px var(--sans)}
+.mq i{font-style:normal}
+.mq.req{background:#FDEEEC;border-color:#F4C7C2}
+.dl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:68px}
+.dl .ti{flex:1;min-width:0}
+.dl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:#E8EAEE;color:#3B4250;white-space:nowrap}
+.pill.ok{background:#DDF3E6;color:#0C7A3B}
+.pill.mid{background:#FFF0D6;color:#8A5200}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));
+  background:#12161C;color:#fff;padding:12px 20px;border-radius:26px;z-index:90;font-weight:600;
+  display:none;max-width:90%;text-align:center}
+#shareBar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;display:none;
+  max-width:720px;margin:0 auto;background:#12161C;color:#fff;border-radius:16px;padding:8px 8px 8px 16px;
+  align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#shareBar.on{display:flex}
+#shareBar span{flex:1;font-weight:600;font-size:15px}
+#shareBar button{min-height:44px;border-radius:11px;border:0;font:700 15px var(--sans)}
+#shareBar .go{background:#fff;color:#12161C;padding:0 16px}
+#shareBar .x{background:transparent;color:#fff;font-size:22px;padding:0 12px}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:95;display:none;align-items:center;
+  justify-content:center;flex-direction:column;gap:14px;font-weight:700;font-size:18px}
+#busy.on{display:flex}
+#busy i{width:38px;height:38px;border-radius:50%;border:4px solid #D5DEEE;border-top-color:var(--blue);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#lb{position:fixed;inset:0;background:#000;z-index:92;display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .bar{display:flex;gap:10px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top))}
+#lb .bar button{flex:1;min-height:50px;border-radius:12px;border:0;font:700 16px var(--sans);background:#fff}
+#lb .bar button.dng{background:#fff;color:var(--red)}
+#lb .bar button.dng.armed{background:var(--red);color:#fff}
+#lb img{flex:1;min-height:0;width:100%;object-fit:contain}
+
+/* ---------- document ---------- */
+#doc{position:fixed;inset:0;z-index:60;background:#CDD1D8;display:none;flex-direction:column}
+#doc.on{display:flex}
+#docTop{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line)}
+#docTop .hb{padding:0 14px}
+#docTop .sp{flex:1}
+#docTop .hb.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#docScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
+#saved{max-width:794px;margin:0 auto 12px;background:#DDF3E6;color:#0C6B34;border-radius:14px;padding:13px 16px;
+  font-weight:700;display:flex;align-items:center;gap:12px}
+#saved span{flex:1}
+#saved button{min-height:44px;border-radius:11px;border:0;background:#12A150;color:#fff;font:700 15px var(--sans);padding:0 16px}
+.page{background:#fff;max-width:794px;margin:0 auto;padding:34px 38px;box-shadow:0 2px 14px rgba(0,0,0,.18);
+  color:#12161C;font-size:14.5px;line-height:1.5}
+.d-h{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--blue);padding-bottom:14px;margin-bottom:6px}
+.d-co b{display:block;font-size:24px;color:var(--blue);letter-spacing:-.4px}
+.d-co span{display:block;color:#4B5563;font-size:12.5px}
+.d-ti{text-align:right}
+.d-ti b{display:block;font-size:17px;letter-spacing:.5px}
+.d-ti span{color:#4B5563;font-size:13px}
+.d-sec{margin:24px 0 9px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--blue);font-weight:800;
+  border-bottom:1px solid #D9E1EE;padding-bottom:5px}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px}
+.kv span{display:block;color:#6B7280;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.kv b{font-weight:600}
+.d-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.d-tiles div{background:#F3F6FB;border-radius:10px;padding:10px 12px;text-align:center}
+.d-tiles b{display:block;font-size:20px;color:var(--blue)}
+.d-tiles span{font-size:12px;color:#4B5563}
+.d-al{background:#FFF4E0;border-left:4px solid #E09A1F;padding:8px 12px;border-radius:6px;margin:8px 0;font-weight:600;color:#6B4200}
+.d-room{margin:12px 0;padding:12px 14px;border:1px solid #DDE3EC;border-radius:10px;break-inside:avoid}
+.d-room h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.d-room h4 em{font-style:normal;font-size:13.5px;color:var(--blue);font-weight:700;white-space:nowrap}
+.d-tags{margin:4px 0;color:#1F2937}
+.d-tags span{display:inline-block;background:#EAF1FC;color:#174A96;border-radius:12px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px;font-weight:600}
+.d-ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.d-ph figure{margin:0;break-inside:avoid}
+.d-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.d-ph figcaption{font-size:11.5px;color:#4B5563;min-height:0;margin-top:2px}
+.d-plan{margin:10px 0;break-inside:avoid}
+.d-plan img{width:100%;display:block;border:1px solid #DDE3EC;border-radius:6px}
+.d-plan p{margin:4px 0 0;font-weight:700;font-size:13px}
+table.d-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.d-t th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:#6B7280;border-bottom:1px solid #CBD3DF;padding:5px 6px}
+.d-t td{padding:6px;border-bottom:1px solid #EDF0F5}
+.d-t td.r,.d-t th.r{text-align:right}
+.d-ft{margin-top:26px;padding-top:10px;border-top:1px solid #D9E1EE;color:#6B7280;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+.st{display:inline-block;font-weight:700;border-radius:10px;padding:1px 9px;font-size:12.5px;background:#E8EAEE}
+.st.ok{background:#DDF3E6;color:#0C7A3B}.st.mid{background:#FFF0D6;color:#8A5200}.st.bad{background:#FBE0DD;color:#A8261D}
+.ed{white-space:pre-wrap;word-break:break-word}
+.ed:empty{display:none}
+.page.editing .ed{display:block;outline:1.5px dashed var(--blue);background:#F4F8FF;border-radius:6px;padding:5px 8px;min-height:32px;margin:4px 0}
+.page.editing .ed:empty::before{content:attr(data-ph);color:#9AA2AE}
+.docActs{max-width:794px;margin:14px auto 0}
+.d-opt.empty{display:none}
+.page.editing .d-opt.empty{display:block}
+
+/* ---------- états « appuyé » et « sélectionné » : toujours bleu ---------- */
+button{outline:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid rgba(31,95,191,.45);outline-offset:-3px}
+::selection{background:rgba(31,95,191,.25);color:inherit}
+.chip:active{background:#EAF1FC;border-color:#1F5FBF;color:#1F5FBF}
+.chip.on:active{background:#1A50A3;border-color:#1A50A3;color:#fff}
+.tab:active{background:#EAF1FC}
+.seg button:active{background:#fff;color:#1F5FBF}
+.btn:active,.hb:active,.qb:active{background:#EAF1FC}
+.btn.pri:active{background:#1A50A3}
+.room-h:active,.trade-h:active,.lot-h:active,.dl:active,.mq:active,.trade-more:active{background:#EAF1FC}
+.ph .add:active{background:#EAF1FC;border-color:#1F5FBF}
+
+/* ---------- impression / PDF ---------- */
+@media print{
+  html,body{background:#fff;height:auto;overflow:visible}
+  #app,#docTop,#saved,.docActs,#toast,#shareBar,#sheet,#sheetBg,#busy,#lb{display:none!important}
+  #doc{position:static;display:block!important;background:#fff}
+  #docScroll{overflow:visible;padding:0}
+  .page{box-shadow:none;max-width:none;padding:0}
+  @page{size:A4;margin:14mm}
+}
+@media (max-width:560px){
+  .row3{grid-template-columns:1fr 1fr}
+  .page{padding:22px 18px}
+  .d-grid{grid-template-columns:1fr}
+}
+.dgt{display:flex;align-items:center;gap:8px}.dgt label{flex:1;margin:0}.dgt .dgi{width:110px;flex:none;text-align:center}.dg label i{font-weight:400;opacity:.6;font-style:normal}
+.lotpick{position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg,#F2F2F7)}.lotpick select{width:100%;font-size:16px;font-weight:600;padding:12px}
+.lh{margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.lh:first-child{border-top:0;margin-top:2px}
+.lotadd{font-size:16px;font-weight:600;padding:12px;width:100%}.dgs select{max-width:60%}.dgs{display:flex;align-items:center;gap:8px}.dgs label{flex:1;margin:0}
+#tabs .tab{font-size:11px}#tabs .tab svg{width:24px;height:24px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.kpi{background:var(--bg);border-radius:10px;padding:10px 6px;text-align:center}.kpi b{display:block;font-size:19px}.kpi span{font-size:12px;color:var(--mut)}
+.recap-page{padding:22px 20px;box-shadow:0 1px 6px rgba(0,0,0,.1)}
+.arow{padding:6px}.arow-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 8px 8px}.arow-b .btn{min-height:44px;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="hb" id="btnDossiers" data-act="dossiers" aria-label="Dossiers">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span id="nDoss" class="n" style="display:none">0</span>
+    </button>
+    <div id="title"><b id="titleTxt">Nouveau dossier</b><small id="status">&nbsp;</small></div>
+    <button class="hb" id="btnFin" data-act="terminer">Terminer</button>
+  </header>
+
+  <main id="main">
+    <section class="view on" id="v-client"></section>
+    <section class="view" id="v-pieces"></section>
+    <section class="view" id="v-travaux"></section>
+    <section class="view" id="v-plan">
+      <iframe id="planFrame" title="Plan 2D"></iframe>
+      <div id="planMissing">Le module de plan est introuvable.<br>Vérifie que <b>plan-2d-mts.html</b> est bien à côté de index.html.</div>
+    </section>
+    <section class="view" id="v-controle"></section>
+    <section class="view" id="v-recap"></section>
+    <section class="view" id="v-archives"></section>
+  </main>
+
+  <nav id="tabs">
+    <button class="tab on" data-act="tab" data-tab="client">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      <span>Client</span><i class="dot" id="dot-client"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="pieces">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9V3M12 12v9"/></svg>
+      <span>Pièces</span><i class="dot" id="dot-pieces"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="travaux">
+      <svg viewBox="0 0 24 24"><path d="M14 4l6 6-4 4-6-6zM11 9L4 16v4h4l7-7"/></svg>
+      <span>Travaux</span><i class="dot" id="dot-travaux" hidden></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="plan">
+      <svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>
+      <span>Plan</span><i class="dot" id="dot-plan"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="controle">
+      <svg viewBox="0 0 24 24"><path d="M4 7l2 2 3-3M4 17l2 2 3-3M12 8h8M12 18h8"/></svg>
+      <span>Contrôle</span><i class="dot" id="dot-controle"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="recap">
+      <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      <span>Récap</span>
+    </button>
+    <button class="tab" data-act="tab" data-tab="archives">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span>Dossiers</span>
+    </button>
+  </nav>
+</div>
+
+<div id="shareBar"><span id="shareTxt"></span><button class="go" data-act="sharePhotos">Enregistrer</button><button class="x" data-act="shareClose" aria-label="Fermer">×</button></div>
+<div id="toast"></div>
+<div id="busy"><i></i><div id="busyTxt">Patiente…</div></div>
+<div id="sheetBg" data-act="sheetClose"></div>
+<div id="sheet"></div>
+
+<div id="lb">
+  <div class="bar"><button data-act="lbClose">Fermer</button><button class="dng" id="lbDel" data-act="lbDel">Supprimer la photo</button></div>
+  <img id="lbImg" alt="">
+</div>
+
+<section id="doc">
+  <div id="docTop">
+    <button class="hb" data-act="docClose">‹ Fermer</button>
+    <div class="sp"></div>
+    <button class="hb" id="btnAnnoter" data-act="docEdit">✎ Annoter</button>
+    <button class="hb" data-act="docPrint">PDF / Imprimer</button>
+  </div>
+  <div id="docScroll">
+    <div id="saved"><span>✓ Dossier enregistré. L'appli est prête pour un nouveau client.</span><button data-act="docClose">Nouveau dossier</button></div>
+    <article class="page" id="docPage"></article>
+    <div class="docActs">
+      <button class="btn pri" data-act="docModify">Modifier le dossier (pièces, photos, plan…)</button>
+      <button class="btn dng" id="docDel" data-act="docDelete">Supprimer ce dossier</button>
+    </div>
+    <div style="height:40px"></div>
+  </div>
+</section>
+
+<input type="file" id="fileIn" accept="image/*" multiple style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   RÉGLAGES (à modifier si besoin)
+   ===================================================================== */
+const V='20261103a';                       /* change ce n° pour forcer le rechargement du plan */
+const ENTREPRISE={
+  nom:'MTS Rénovation',
+  ligne:'Rénovation tous corps d’état',
+  adresse:'4 rue Jacques Decour, 92150 Suresnes',
+  tel:'07 61 19 18 81',
+  mail:'contact@mtsrenovation.fr'
+};
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:NaN};
+const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fmtDate=v=>{ if(!v) return ''; const d=typeof v==='number'?new Date(v):new Date(v+'T12:00:00'); return isNaN(d)?'':d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); };
+function step(a,k){ if(a==null) return undefined; if(Array.isArray(a)&&!/^\d+$/.test(k)) return a.find(x=>x&&x.id===k); return a[k]; }
+function getPath(o,p){ return p.split('.').reduce(step,o); }
+function setPath(o,p,v){ const ks=p.split('.'); const last=ks.pop(); const t=ks.reduce(step,o); if(t==null) return; if(Array.isArray(t)&&!/^\d+$/.test(last)){ const i=t.findIndex(x=>x&&x.id===last); if(i>=0) t[i]=v; } else t[last]=v; }
+
+/* =====================================================================
+   STOCKAGE : IndexedDB (pas de limite de 5 Mo comme le localStorage)
+   draft = dossier en cours · arch = dossiers enregistrés · photos = images
+   ===================================================================== */
+const DB=(()=>{
+  let db=null;
+  function open(){
+    return new Promise((res,rej)=>{
+      if(db) return res(db);
+      const r=indexedDB.open('mts-renovation',1);
+      r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore('draft'); d.createObjectStore('arch',{keyPath:'id'}); d.createObjectStore('photos'); };
+      r.onsuccess=()=>{ db=r.result; db.onversionchange=()=>{db.close();db=null}; res(db); };
+      r.onerror=()=>rej(r.error);
+    });
+  }
+  function tx(store,mode,fn){
+    return open().then(d=>new Promise((res,rej)=>{
+      const t=d.transaction(store,mode); const s=t.objectStore(store); const rq=fn(s);
+      t.oncomplete=()=>res(rq?rq.result:undefined);
+      t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+    }));
+  }
+  return {
+    open,
+    get:(s,k)=>tx(s,'readonly',o=>o.get(k)),
+    put:(s,v,k)=>tx(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),
+    del:(s,k)=>tx(s,'readwrite',o=>o.delete(k)),
+    all:(s)=>tx(s,'readonly',o=>o.getAll()),
+    keys:(s)=>tx(s,'readonly',o=>o.getAllKeys())
+  };
+})();
+
+/* =====================================================================
+   MODÈLE DE DONNÉES
+   ===================================================================== */
+const CHECKS=[
+ ['Électricité',[['e1','Compteur / disjoncteur de branchement accessible'],['e2','Coupure générale fonctionnelle'],['e3','Tableau avec différentiels 30 mA'],['e4','Mise à la terre présente'],['e5','Installation ancienne (fusibles, fils tissu)'],['e6','Linky / compteur communicant']]],
+ ['Eau',[['w1','Vanne d’arrêt générale fonctionnelle'],['w2','Compteur d’eau accessible'],['w3','Pression d’eau correcte'],['w4','Chauffe-eau fonctionnel'],['w5','Canalisations plomb / fuites visibles'],['w6','Évacuations qui s’écoulent bien']]],
+ ['Gaz',[['g1','Robinet de coupure gaz fonctionnel'],['g2','Compteur gaz accessible'],['g3','Installation gaz conforme']]],
+ ['Chauffage / ventilation',[['c1','Chauffage fonctionnel'],['c2','VMC / aérations présentes'],['c3','Chaudière entretenue']]],
+ ['Bâti',[['b1','Traces d’humidité / moisissures'],['b2','Fissures visibles'],['b3','Murs porteurs concernés par les travaux']]],
+ ['Accès et chantier',[['a1','Ascenseur'],['a2','Stationnement possible devant'],['a3','Eau et électricité disponibles sur place'],['a4','Logement occupé pendant les travaux'],['a5','Accord copropriété / syndic nécessaire'],['a6','Parties communes à protéger']]]
+];
+const CHECK_LBL={}; CHECKS.forEach(([g,a])=>a.forEach(([k,l])=>{ CHECK_LBL[k]=l; }));
+const TECH=[['elec','Électricité'],['plomb','Plomberie'],['chauf','Chauffage']];
+const PROJETS=['Rénovation complète','Salle de bain','Cuisine','Électricité','Plomberie','Peinture','Sols','Cloisons','Isolation','Menuiseries','Maçonnerie','Chauffage','Climatisation','Extérieur / façade','Remise aux normes','Autre'];
+const DELAIS=['Urgent','Moins d’1 mois','1 à 3 mois','Plus de 3 mois'];
+const TYPES=['Appartement','Maison','Commerce','Autre'];
+const CHAUF=['Radiateurs électriques','Radiateurs eau','Plancher chauffant','Pompe à chaleur','Gaz individuel','Collectif'];
+const VERIFS=['Humidité / traces d’eau','Moisissures','Fissures','Menuiseries à changer','Isolation insuffisante','Sol abîmé','Électricité non conforme','Plomberie vétuste / fuite','Ventilation insuffisante'];
+const CONTR=['Pas d’ascenseur','Stationnement difficile','Autorisation copropriété','Mur porteur concerné','Accès compteurs / coupure eau','Horaires de travaux limités','Bien occupé pendant les travaux'];
+const ROOMS=['Entrée','Salon','Séjour','Cuisine','Chambre','Salle de bain','Salle de bain + WC','Salle d’eau','WC','Couloir','Bureau','Dressing','Buanderie','Cave','Garage','Balcon / Terrasse','Autre pièce'];
+const TAGS={
+  sdb:['Démolition','Plomberie','Électricité','Carrelage sol','Faïence murs','Douche','Baignoire','Meuble vasque','WC','Sèche-serviettes','Ventilation / VMC','Peinture','Faux plafond'],
+  cuisine:['Démolition','Plomberie','Électricité','Sol','Crédence / faïence','Peinture','Meubles / plan de travail','Hotte / ventilation','Évacuations','Éclairage'],
+  wc:['Démolition','Plomberie','WC suspendu','Carrelage','Peinture','Électricité'],
+  gen:['Démolition','Peinture murs','Peinture plafond','Sol','Plinthes','Électricité','Prises / éclairage','Cloisons / plâtrerie','Portes / fenêtres','Radiateurs','Isolation']
+};
+const TRADES=[
+ ['Démolition',[['Dépose sol','m²','S'],['Dépose faïence','m²','M'],['Dépose cloison','m²'],['Dépose faux plafond','m²','S'],['Dépose sanitaires',''],['Dépose cuisine',''],['Dépose revêtement mural','m²','M'],['Dépose menuiseries','u'],['Dépose radiateurs','u'],['Dépose ancienne installation électrique',''],['Piquage enduit / carrelage','m²'],['Dépose plinthes','ml'],['Évacuation gravats','']]],
+ ['Gros œuvre',[['Ouverture / percement dans mur','' ],['Ouverture mur porteur (IPN)',''],['Création de baie',''],['Rebouchage de baie / porte',''],['Montage cloison (briques, carreaux)','m²'],['Chape','m²','S'],['Dalle béton','m²'],['Reprise de fissures','ml'],['Linteau','u'],['Saignées','ml'],['Rebouchage / scellements',''],['Enduit façade / mur','m²']]],
+ ['Plomberie',[['Point d’eau (alim. + évac.)','u'],['Robinet d’arrêt','u'],['Douche',''],['Receveur de douche',''],['Paroi de douche',''],['Colonne / robinetterie douche',''],['Baignoire',''],['Meuble vasque',''],['Lavabo',''],['Mitigeur','u'],['WC',''],['WC suspendu',''],['WC broyeur',''],['Bidet',''],['Évier / robinetterie',''],['Chauffe-eau',''],['Ballon thermodynamique',''],['Attente lave-linge',''],['Attente lave-vaisselle',''],['Alimentation PER / cuivre','ml'],['Évacuation PVC','ml'],['Réseau / colonne','ml'],['Réducteur de pression',''],['Adoucisseur',''],['Pompe de relevage','']]],
+ ['Électricité',[['Prise simple','u'],['Prise double','u'],['Prise triple','u'],['Prise RJ45','u'],['Prise TV / antenne','u'],['Interrupteur','u'],['Va-et-vient','u'],['Point lumineux','u'],['Spot encastré','u'],['Applique','u'],['Circuit dédié (32A, four…)','u'],['Prise 20A / 32A','u'],['Tableau',''],['Mise aux normes',''],['Ventilation / VMC',''],['Hotte',''],['Radiateur électrique (alim.)','u'],['Sèche-serviettes (alim.)','u'],['Volet roulant électrique (alim.)','u'],['Détecteur de fumée','u'],['Interphone / visiophone',''],['Sonnette',''],['Éclairage extérieur','u'],['Borne de recharge véhicule',''],['Parafoudre',''],['Liaison équipotentielle / terre',''],['Goulotte / gaine','ml'],['Consuel','']]],
+ ['Plâtrerie',[['Cloison','m²'],['Faux plafond','m²','S'],['Plafond BA13','m²','S'],['Doublage / isolation','m²','M'],['Isolation phonique','m²'],['Isolation combles','m²'],['Isolation plancher','m²','S'],['Enduit murs','m²','M'],['Enduit plafond','m²','S'],['Plaque hydrofuge (pièce humide)','m²'],['Bandes / joints / finitions','m²'],['Coffrage / habillage','ml'],['Corniche','ml'],['Niche / étagère placo','u'],['Trappe de visite','u']]],
+ ['Peinture',[['Murs','m²','M'],['Plafond','m²','S'],['Boiseries','ml'],['Portes','u'],['Radiateurs','u'],['Volets','u'],['Toile de verre','m²','M'],['Papier peint','m²','M'],['Dépose papier peint','m²','M'],['Ponçage / décapage','m²'],['Lasure / vernis','m²'],['Escalier',''],['Peinture façade','m²']]],
+ ['Sol',[['Carrelage','m²','S'],['Carrelage grand format','m²','S'],['Parquet / stratifié','m²','S'],['Parquet massif','m²','S'],['Vinyle / PVC','m²','S'],['Moquette','m²','S'],['Béton ciré','m²','S'],['Résine','m²','S'],['Ragréage','m²','S'],['Chape liquide','m²','S'],['Étanchéité sous carrelage','m²'],['Sous-couche phonique','m²','S'],['Ponçage / vitrification parquet','m²','S'],['Plinthes','ml'],['Barre de seuil','u'],['Nez de marche','u']]],
+ ['Faïence',[['Murs','m²','M'],['Crédence','m²'],['Mosaïque','m²'],['Niche carrelée','u'],['Étanchéité douche (SPEC)','m²'],['Profilés / cornières','ml'],['Joints','']]],
+ ['Menuiserie',[['Porte intérieure','u'],['Porte coulissante','u'],['Porte à galandage','u'],['Bloc-porte','u'],['Porte d’entrée',''],['Porte blindée',''],['Fenêtre','u'],['Porte-fenêtre','u'],['Baie coulissante','u'],['Fenêtre de toit','u'],['Remplacement vitrage','u'],['Volet roulant','u'],['Volet battant','u'],['Store','u'],['Placard / dressing',''],['Escalier',''],['Garde-corps','ml'],['Habillage / chambranle','ml'],['Plan de travail','ml'],['Meubles cuisine','ml'],['Étagères / agencement','ml']]],
+ ['Cuisine',[['Cuisine complète (pose)',''],['Meubles bas / hauts','ml'],['Plan de travail','ml'],['Évier + robinetterie',''],['Électroménager encastrable','u'],['Hotte',''],['Crédence','ml'],['Îlot / table','']]],
+ ['Chauffage',[['Radiateur','u'],['Radiateur électrique','u'],['Sèche-serviettes','u'],['Chaudière',''],['Pompe à chaleur',''],['Plancher chauffant','m²','S'],['Thermostat',''],['Poêle / cheminée',''],['Désembouage / purge','']]],
+ ['Ventilation / Clim',[['VMC simple flux',''],['VMC double flux',''],['Bouche d’extraction','u'],['Climatisation split','u'],['Climatisation gainable',''],['Détalonnage de porte','u'],['Conduit hotte','ml']]],
+ ['Sécurité',[['Serrure / cylindre','u'],['Alarme',''],['Digicode / interphone',''],['Détecteur de fumée','u'],['Garde-corps','ml']]],
+ ['Extérieur / façade',[['Ravalement','m²'],['Isolation extérieure (ITE)','m²'],['Toiture / étanchéité','m²'],['Terrasse / balcon','m²'],['Clôture / portail','ml'],['Gouttières','ml'],['Nettoyage haute pression','m²']]],
+ ['Divers',[['Nettoyage fin de chantier',''],['Protection parties communes',''],['Déplacement / stockage mobilier',''],['Échafaudage',''],['Location benne',''],['Diagnostics (amiante, plomb, élec.)',''],['Autorisation / déclaration préalable',''],['Coordination du chantier (TCE)','']]]
+];
+
+/* ---- détails à renseigner pour chaque poste (dimensions, type, pose…) ---- */
+const OPTS={};
+(function(){
+  const D=(k,g)=>{ OPTS[k]=g; };
+  const FOURN=['Fourni par client','Fourni par MTS'];
+  D('Plomberie : Receveur de douche',[['Dimensions',['70×70','80×80','90×90','100×80','120×80','140×90','160×90']],['Type',['Extra-plat','Standard','À carreler (maçonné)']],['Remplace',['Baignoire','Douche existante','Création']],['Fourniture',FOURN]]);
+  D('Plomberie : Paroi de douche',[['Type',['Fixe','Porte pivotante','Coulissante','Walk-in']],['Largeur',['80 cm','90 cm','100 cm','120 cm','140 cm']],['Profilé',['Chrome','Noir','Sans profilé']],['Fourniture',FOURN]]);
+  D('Plomberie : Douche',[['Type',['Receveur','À l’italienne','Existante conservée']],['Fourniture',FOURN]]);
+  D('Plomberie : Colonne / robinetterie douche',[['Type',['Encastrée','Apparente thermostatique','Colonne avec douchette']],['Fourniture',FOURN]]);
+  D('Plomberie : Baignoire',[['Dimensions',['150×70','160×70','170×70','170×75','180×80']],['Type',['Acrylique','Acier','Îlot']],['Projet',['Remplacement','Création','Transformée en douche']],['Fourniture',FOURN]]);
+  D('Plomberie : Meuble vasque',[['Largeur',['60 cm','70 cm','80 cm','100 cm','120 cm','140 cm']],['Pose',['Suspendu','Sur pieds / posé']],['Vasques',['Simple','Double']],['Plan',['Plan vasque intégré','Vasque à poser','Encastrée']],['Accessoires',['Sans','Miroir','Miroir lumineux','Colonne']],['Fourniture',FOURN]]);
+  D('Plomberie : Lavabo',[['Type',['Sur colonne','Suspendu','Sur plan','Lave-mains']],['Fourniture',FOURN]]);
+  D('Plomberie : WC',[['Type',['Posé','Sortie horizontale','Sortie verticale','Sortie au sol']],['Fourniture',FOURN]]);
+  D('Plomberie : WC suspendu',[['Bâti-support',['À installer','Existant conservé']],['Commande',['Plaque double touche','Autre']],['Fourniture',FOURN]]);
+  D('Plomberie : WC broyeur',[['Modèle',['Standard','Avec lavabo']]]);
+  D('Plomberie : Chauffe-eau',[['Capacité',['30 L','50 L','75 L','100 L','150 L','200 L','250 L','300 L']],['Type',['Électrique vertical','Électrique horizontal','Thermodynamique','Gaz instantané','Gaz accumulation']],['Pose',['Au sol','Mural']],['Emplacement',['Cuisine','Salle de bain','WC','Cellier','Placard']],['Fourniture',FOURN]]);
+  D('Plomberie : Ballon thermodynamique',[['Capacité',['200 L','250 L','270 L','300 L']],['Pose',['Au sol','Mural']]]);
+  D('Plomberie : Mitigeur',[['Pour',['Lavabo','Bidet','Évier','Douche','Bain']],['Finition',['Chrome','Noir','Inox']]]);
+  D('Plomberie : Évier / robinetterie',[['Cuve',['1 bac','1,5 bac','2 bacs','Avec égouttoir']],['Largeur',['60 cm','80 cm','100 cm','120 cm']],['Pose',['Encastré','Sous plan']],['Robinet',['Mitigeur','Douchette extractible','Osmoseur']]]);
+  D('Plomberie : Alimentation PER / cuivre',[['Matériau',['PER','Multicouche','Cuivre']],['Diamètre',['12','14','16','20']]]);
+  D('Plomberie : Évacuation PVC',[['Diamètre',['32','40','50','100']]]);
+  D('Électricité : Prise simple',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Prise double',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Prise triple',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Point lumineux',[['Type',['Plafonnier DCL','Applique','Suspension','Rail']]]);
+  D('Électricité : Spot encastré',[['Type',['LED fixe','LED orientable','Étanche IP65 (SDB)']],['Alimentation',['230 V','12 V + transfo']]]);
+  D('Électricité : Circuit dédié (32A, four…)',[['Appareil',['Four','Plaque de cuisson','Lave-linge','Lave-vaisselle','Sèche-linge','Chauffe-eau','Climatisation','Borne VE']]]);
+  D('Électricité : Tableau',[['Projet',['Remplacement complet','Extension / complément']],['Rangées',['2','3','4']]]);
+  D('Électricité : Hotte',[['Type',['Recyclage','Évacuation extérieure','Îlot','Intégrée']]]);
+  D('Électricité : Ventilation / VMC',[['Type',['Autoréglable','Hygro A','Hygro B']]]);
+  D('Électricité : Volet roulant électrique (alim.)',[['Commande',['Filaire','Radio','Solaire']]]);
+  D('Plâtrerie : Cloison',[['Épaisseur',['70 mm','72 mm','98 mm']],['Type',['Standard','Hydrofuge','Phonique','Coupe-feu']],['Peau',['Simple','Double']],['Isolant',['Avec laine','Sans']]]);
+  D('Plâtrerie : Faux plafond',[['Type',['BA13 fixe','Suspendu démontable','Staff']],['Isolation',['Avec laine','Sans']]]);
+  D('Plâtrerie : Plafond BA13',[['Type',['Standard','Hydrofuge']]]);
+  D('Plâtrerie : Doublage / isolation',[['Épaisseur',['10 cm','13 cm','16 cm']],['Type',['BA13 + polystyrène','Laine de verre + BA13','Laine de roche']]]);
+  D('Plâtrerie : Isolation combles',[['Type',['Soufflée','Rouleaux','Panneaux']],['Épaisseur',['20 cm','30 cm','40 cm']]]);
+  D('Peinture : Murs',[['Finition',['Mat','Satin','Velours']],['Teinte',['Blanc','Une couleur','Plusieurs couleurs']],['Support',['Neuf','Existant propre','Abîmé','Papier peint à enlever']]]);
+  D('Peinture : Plafond',[['Finition',['Mat blanc','Satin']],['Support',['Neuf','Existant propre','Abîmé','Traces d’humidité']]]);
+  D('Peinture : Papier peint',[['Type',['Intissé','Vinyle','Panoramique']],['Fourniture',FOURN]]);
+  D('Peinture : Boiseries',[['Finition',['Satin','Brillant','Laqué']]]);
+  D('Sol : Carrelage',[['Format',['30×30','45×45','60×60','60×120','80×80','120×120']],['Pose',['Droite','Diagonale','Décalée']],['Joint',['2 mm','3 mm','5 mm']],['Fourniture',FOURN]]);
+  D('Sol : Carrelage grand format',[['Format',['60×120','80×80','100×100','120×120','120×240']],['Pose',['Droite','Décalée','Diagonale']],['Fourniture',FOURN]]);
+  D('Sol : Parquet / stratifié',[['Type',['Stratifié','Contrecollé','Vinyle clipsable']],['Pose',['Flottante','Collée','Clouée']],['Fourniture',FOURN]]);
+  D('Sol : Parquet massif',[['Pose',['Collée','Clouée sur lambourdes']],['Finition',['Brut à vitrifier','Prévernis']],['Fourniture',FOURN]]);
+  D('Sol : Vinyle / PVC',[['Type',['Lames clipsables','Dalles','Rouleau soudé']],['Fourniture',FOURN]]);
+  D('Sol : Ragréage',[['Épaisseur',['< 3 mm','3 à 5 mm','> 5 mm (autolissant)']]]);
+  D('Sol : Chape liquide',[['Épaisseur',['4–5 cm','6–8 cm']]]);
+  D('Sol : Plinthes',[['Hauteur',['7 cm','10 cm','12 cm','15 cm']],['Matière',['MDF prépeint','Bois','Carrelage','PVC']]]);
+  D('Faïence : Murs',[['Format',['10×10','20×20','30×60','60×60','Métro 7,5×15']],['Hauteur',['Mi-hauteur (1,2 m)','2,2 m','Sol-plafond']],['Pose',['Droite','Décalée','Chevrons']],['Fourniture',FOURN]]);
+  D('Faïence : Crédence',[['Matière',['Faïence','Verre','Inox','Stratifié']],['Hauteur',['45 cm','60 cm']]]);
+  D('Faïence : Mosaïque',[['Où',['Mur','Sol de douche','Niche']]]);
+  D('Faïence : Étanchéité douche (SPEC)',[['Type',['Natte','Résine liquide (SPEC)']]]);
+  D('Menuiserie : Porte intérieure',[['Largeur',['63 cm','73 cm','83 cm','93 cm']],['Ouverture',['Poussant droit','Poussant gauche','Tirant droit','Tirant gauche']],['Type',['Alvéolaire','Pleine','Vitrée']],['Finition',['Prépeinte','Stratifiée','Chêne']],['Fourniture',FOURN]]);
+  D('Menuiserie : Porte coulissante',[['Largeur',['73 cm','83 cm','93 cm']],['Pose',['Rail en applique','À galandage']]]);
+  D('Menuiserie : Porte à galandage',[['Largeur',['73 cm','83 cm','93 cm']]]);
+  D('Menuiserie : Porte d’entrée',[['Type',['Standard','Blindée','Isolante']],['Largeur',['83 cm','90 cm','93 cm']],['Fourniture',FOURN]]);
+  D('Menuiserie : Fenêtre',[['Dimensions',['100×125','120×125','140×125','Sur mesure']],['Matériau',['PVC','Alu','Bois','Mixte bois-alu']],['Ouverture',['1 vantail','2 vantaux','Oscillo-battant','Fixe']],['Vitrage',['Double','Triple','Phonique']],['Fourniture',FOURN]]);
+  D('Menuiserie : Porte-fenêtre',[['Dimensions',['90×215','140×215','180×215','Sur mesure']],['Matériau',['PVC','Alu','Bois']],['Ouverture',['1 vantail','2 vantaux','Oscillo-battant']],['Vitrage',['Double','Triple','Phonique']]]);
+  D('Menuiserie : Baie coulissante',[['Largeur',['200 cm','240 cm','300 cm','Sur mesure']],['Matériau',['PVC','Alu']]]);
+  D('Menuiserie : Volet roulant',[['Commande',['Sangle','Manivelle','Électrique filaire','Radio','Solaire']],['Type',['Rénovation (extérieur)','Coffre tunnel','Intégré']]]);
+  D('Menuiserie : Placard / dressing',[['Largeur',['100 cm','150 cm','200 cm','250 cm','300 cm']],['Portes',['Coulissantes','Battantes','Sans porte']],['Intérieur',['Étagères','Penderie','Complet']]]);
+  D('Menuiserie : Escalier',[['Type',['Droit','Quart tournant','Hélicoïdal']],['Matière',['Bois','Métal','Béton']],['Projet',['Rénovation','Remplacement']]]);
+  D('Menuiserie : Plan de travail',[['Matière',['Stratifié','Bois massif','Quartz','Granit','Céramique']],['Épaisseur',['3 cm','4 cm','Autre']]]);
+  D('Cuisine : Cuisine complète (pose)',[['Forme',['Linéaire','En L','En U','Avec îlot']],['Longueur',['2 m','3 m','4 m','> 4 m']],['Fourniture',FOURN]]);
+  D('Cuisine : Plan de travail',[['Matière',['Stratifié','Bois massif','Quartz','Granit','Céramique']]]);
+  D('Cuisine : Électroménager encastrable',[['Quoi',['Four','Plaque','Lave-vaisselle','Réfrigérateur','Micro-ondes']]]);
+  D('Cuisine : Hotte',[['Type',['Recyclage','Évacuation extérieure','Îlot','Intégrée']]]);
+  D('Chauffage : Radiateur',[['Type',['Eau chaude','Électrique inertie','Électrique rayonnant','Fonte conservée']],['Projet',['Remplacement','Création','Dépose seule']]]);
+  D('Chauffage : Sèche-serviettes',[['Type',['Électrique','Eau chaude','Mixte']],['Taille',['80×50','120×50','150×50','180×60']],['Fourniture',FOURN]]);
+  D('Chauffage : Chaudière',[['Type',['Gaz condensation','Gaz basse température','Fioul','Électrique']],['Pose',['Murale','Au sol']],['Fonction',['Chauffage seul','Mixte (eau chaude)']],['Puissance',['24 kW','28 kW','35 kW']]]);
+  D('Chauffage : Pompe à chaleur',[['Type',['Air / eau','Air / air','Géothermie']]]);
+  D('Chauffage : Plancher chauffant',[['Type',['Hydraulique','Électrique']]]);
+  D('Ventilation / Clim : VMC simple flux',[['Type',['Autoréglable','Hygro A','Hygro B']]]);
+  D('Ventilation / Clim : Climatisation split',[['Config',['Mono-split','Bi-split','Tri-split']],['Puissance',['2,5 kW','3,5 kW','5 kW','7 kW']],['Unité ext.',['Balcon','Façade','Toit','Sol']]]);
+  D('Démolition : Dépose sol',[['Type',['Carrelage','Parquet','Moquette','Lino / PVC','Chape à piquer']]]);
+  D('Démolition : Dépose faïence',[['Type',['Faïence seule','Avec enduit / support']]]);
+  D('Démolition : Dépose sanitaires',[['Quoi',['Baignoire','Receveur','WC','Vasque / meuble','Bidet','Tout']]]);
+  D('Démolition : Dépose cloison',[['Type',['Placo','Briques','Carreaux de plâtre','Béton']]]);
+  D('Démolition : Évacuation gravats',[['Moyen',['Sacs','Benne 3 m³','Benne 8 m³','Camion']],['Accès',['RDC','Ascenseur','Escaliers sans ascenseur']]]);
+  D('Gros œuvre : Ouverture mur porteur (IPN)',[['Largeur',['1 m','1,5 m','2 m','2,5 m','3 m']],['Support',['IPN','Poutre béton','Linteau']]]);
+  D('Gros œuvre : Ouverture / percement dans mur',[['Largeur',['< 1 m','1 à 1,5 m','1,5 à 2 m','> 2 m']],['Mur',['Cloison','Porteur','Béton armé']]]);
+  D('Gros œuvre : Création de baie',[['Type',['Porte','Fenêtre','Porte-fenêtre']],['Mur',['Cloison','Porteur','Béton armé']]]);
+  D('Gros œuvre : Chape',[['Épaisseur',['4–5 cm','6–8 cm']]]);
+  D('Divers : Échafaudage',[['Hauteur',['R+1','R+2','R+3','R+4 ou plus']]]);
+  D('Extérieur / façade : Ravalement',[['Type',['Nettoyage','Enduit','Peinture','Enduit + peinture']]]);
+  D('Extérieur / façade : Isolation extérieure (ITE)',[['Isolant',['Polystyrène','Laine de roche']],['Épaisseur',['10 cm','14 cm','16 cm','20 cm']]]);
+})();
+/* ---- ÉLARGISSEMENT : second œuvre complet + sur-mesure ---- */
+(function(){
+  const FOURN=['Fourni par client','Fourni par MTS'];
+  const T=(t,l)=>[t,l,'t'];                       /* champ texte libre */
+  const M=(g,o)=>[g,o,'m'];                       /* choix multiples */
+  const DIM=[T('Largeur (cm)'),T('Hauteur (cm)'),T('Profondeur (cm)')];
+  const MAT=['Mélaminé','MDF à peindre','MDF laqué','Contreplaqué','Bois massif','Placage chêne','Stratifié HPL'];
+  const POIG=['Sans (push-open)','Gorge','Bouton','Poignée barre','Tirette','Cuvette'];
+  const QUIN=M('Quincaillerie',['Charnières standard','Charnières amortisseurs','Coulisses à billes','Coulisses push','Tiroirs soft-close','Pieds réglables','Équerres / fixations murales']);
+  const ECL=['Sans','Bandeau LED','Spots','Réglette','LED avec détecteur'];
+  const FIX=['Posé au sol','Suspendu','Sur plinthe','Encastré en niche'];
+  const add=(trade,items,after)=>{
+    let x=TRADES.find(a=>a[0]===trade);
+    if(!x){ x=[trade,[]]; const i=after?TRADES.findIndex(a=>a[0]===after):-1; if(i>=0) TRADES.splice(i+1,0,x); else TRADES.push(x); }
+    items.forEach(it=>{ if(!x[1].some(y=>y[0]===it[0])) x[1].push(it); });
+  };
+  const O=(trade,label,groups)=>{ OPTS[trade+' : '+label]=groups; };
+  const SM='Menuiserie sur mesure';
+
+  /* ===== MENUISERIE SUR MESURE / AGENCEMENT ===== */
+  add(SM,[
+   ['Dressing sur mesure','u'],['Placard mural sur mesure','u'],['Placard sous escalier','u'],['Placard sous pente / combles','u'],
+   ['Façades de placard (portes seules)','u'],['Portes de placard coulissantes (kit)','u'],['Penderie / tringle seule','ml'],['Étagères / tablettes','u'],
+   ['Bibliothèque sur mesure','u'],['Meuble TV / mur TV','u'],['Meuble d’entrée / vestiaire','u'],['Banc / banquette (avec coffre)','u'],
+   ['Bureau / poste de travail','u'],['Meuble de salle de bain sur mesure','u'],['Plan vasque sur mesure','u'],['Colonne de rangement','u'],
+   ['Cuisine sur mesure (caissons)','ml'],['Façades de cuisine (remplacement)','u'],['Îlot sur mesure','u'],['Plan de travail sur mesure','ml'],
+   ['Tête de lit / lit coffre','u'],['Claustra / séparation bois','u'],['Cache-radiateur','u'],['Caisson / coffrage bois','ml'],
+   ['Habillage mural bois (lambris, tasseaux)','m²'],['Habillage / garniture d’escalier','u'],['Niche / alcôve aménagée','u'],['Meuble sur mesure (autre)','u'],
+   ['Porte sur mesure (hors standard)','u'],['Trappe d’accès / porte coffre technique','u'],['Retouches / ajustements sur place','']
+  ],'Menuiserie');
+  const portes=['Battantes','Coulissantes','Pliantes (accordéon)','Sans porte (ouvert)','Mixte'];
+  const inter=M('Intérieur',['Étagères fixes','Étagères réglables','Tringle penderie','Double penderie','Tringle à chemises','Penderie relevable','Tiroirs','Casiers à chaussures','Panier coulissant','Porte-ceintures / cravates','Range-pantalons','Miroir intérieur','Valet','Bac à linge','Éclairage LED','Prise intégrée']);
+  O(SM,'Dressing sur mesure',[...DIM,['Forme',['Linéaire','En L','En U','Ouvert (sans façade)','Walk-in / pièce entière']],['Portes',portes],T('Nb de portes'),['Type de portes',['Miroir','Mélaminé','Laqué','Verre fumé','Bois','Façade identique au corps']],inter,T('Nb étagères'),T('Nb tiroirs'),T('Nb tringles'),['Matériau',MAT],T('Teinte / finition'),['Poignées',POIG],QUIN,['Éclairage',ECL],['Fixation',FIX],['Fond',['Avec fond','Sans fond (mur)']],['Fourniture',FOURN]]);
+  O(SM,'Placard mural sur mesure',[...DIM,['Portes',portes],T('Nb de portes'),['Type de portes',['Miroir','Mélaminé','Laqué','Verre fumé','Bois','Façade identique au corps']],inter,T('Nb étagères'),T('Nb tiroirs'),['Matériau',MAT],T('Teinte / finition'),['Poignées',POIG],QUIN,['Éclairage',ECL],['Plafond',['Jusqu’au plafond (rattrapage)','Hauteur standard + bandeau']],['Fourniture',FOURN]]);
+  O(SM,'Placard sous escalier',[...DIM,M('Rangement',['Tiroirs à l’anglaise','Portes battantes','Étagères','Penderie','Cave à vin','Aspirateur / balai','Niche ouverte']),['Matériau',MAT],T('Teinte / finition'),['Poignées',POIG],QUIN,['Fourniture',FOURN]]);
+  O(SM,'Placard sous pente / combles',[...DIM,T('Hauteur côté bas (cm)'),T('Angle de pente (°)'),['Portes',portes],['Rangement',['Étagères','Penderie','Tiroirs']],['Matériau',MAT],T('Teinte / finition'),['Poignées',POIG],QUIN]);
+  O(SM,'Façades de placard (portes seules)',[...DIM.slice(0,2),T('Nb de portes'),['Portes',portes],['Type',['Miroir','Mélaminé','Laqué','Verre','Bois']],['Poignées',POIG],QUIN,['Fourniture',FOURN]]);
+  O(SM,'Portes de placard coulissantes (kit)',[T('Largeur d’ouverture (cm)'),T('Hauteur (cm)'),['Nb de vantaux',['2','3','4']],['Type',['Miroir','Mélaminé','Verre laqué','Bois','Profilé alu + panneau']],['Profilé',['Blanc','Noir','Alu brossé','Champagne']],['Rail',['Bas + haut','Suspendu (haut seul)','Encastré']],['Fourniture',FOURN]]);
+  O(SM,'Penderie / tringle seule',[['Type',['Tringle ovale','Tringle ronde','Tringle à chemises rabattable','Penderie relevable','Tringle double']],T('Longueur (cm)'),['Support',['Fixée au mur','Sous tablette','Sur montants']]]);
+  O(SM,'Étagères / tablettes',[T('Longueur (cm)'),T('Profondeur (cm)'),T('Épaisseur (mm)'),T('Nb d’étagères'),['Fixation',['Taquets réglables','Équerres visibles','Fixation invisible','Sur crémaillères','Sur montants']],['Matériau',MAT],T('Teinte / finition'),['Charge',['Légère','Moyenne','Lourde (livres)']]]);
+  O(SM,'Bibliothèque sur mesure',[...DIM,T('Nb de niches / colonnes'),T('Nb étagères'),M('Portes',['Sans porte','Portes basses pleines','Portes vitrées','Tiroirs en bas','Portes coulissantes']),['Matériau',MAT],T('Teinte / finition'),['Éclairage',ECL],['Fixation',FIX],['Habillage',['Autour d’une porte / fenêtre','Autour d’une cheminée','Mur complet','Aucun']],['Fourniture',FOURN]]);
+  O(SM,'Meuble TV / mur TV',[...DIM,T('Taille TV (pouces)'),['Type',['Meuble bas suspendu','Meuble au sol','Mur complet avec niches','Cache TV / coffre','Panneau + fixation']],M('Équipements',['Passage de câbles','Prises intégrées','Niche box / console','Barre de son','Éclairage LED','Aération','Tiroirs','Portes']),['Matériau',MAT],T('Teinte / finition'),QUIN,['Fourniture',FOURN]]);
+  O(SM,'Meuble d’entrée / vestiaire',[...DIM,M('Équipements',['Patères','Banc','Range-chaussures','Miroir','Tablette haute','Penderie','Tiroirs','Boîte à clés','Casiers']),['Matériau',MAT],T('Teinte / finition'),['Fixation',FIX],QUIN]);
+  O(SM,'Banc / banquette (avec coffre)',[T('Longueur (cm)'),T('Profondeur (cm)'),T('Hauteur d’assise (cm)'),['Coffre',['Abattant','Tiroirs','Portes','Sans']],['Assise',['Bois','Mousse + tissu','Mousse + simili','Assise à fournir']],['Dossier',['Sans','Panneau mural','Coussins']],['Matériau',MAT],T('Teinte / finition')]);
+  O(SM,'Bureau / poste de travail',[...DIM,['Forme',['Droit','En L','En U','Avec retour']],M('Équipements',['Caisson tiroirs','Passe-câbles','Prises intégrées','Étagère haute','Niche écran','Éclairage LED']),['Matériau',MAT],T('Teinte / finition'),['Fixation',['Pieds','Suspendu','Sur caissons']]]);
+  O(SM,'Meuble de salle de bain sur mesure',[...DIM,['Vasques',['Simple','Double']],['Plan',['Plan stratifié hydrofuge','Plan résine / Solid surface','Plan céramique','Plan quartz','Plan bois traité','Vasque à poser']],['Pose',['Suspendu','Sur pieds','Sur plinthe']],M('Rangements',['Tiroirs','Portes','Tiroirs à l’anglaise','Niche ouverte','Colonne latérale','Miroir sur mesure','Miroir armoire']),['Matériau',['MDF hydrofuge laqué','Contreplaqué marine','Stratifié HPL','Bois massif traité','Mélaminé hydrofuge']],T('Teinte / finition'),['Poignées',POIG],['Fourniture',FOURN]]);
+  O(SM,'Plan vasque sur mesure',[T('Longueur (cm)'),T('Profondeur (cm)'),T('Épaisseur (mm)'),['Matière',['Stratifié','Solid surface','Quartz','Céramique','Bois massif','Béton ciré','Pierre naturelle']],T('Nb de découpes vasque'),T('Nb de percements robinet'),['Retombée / chant',['Sans','Chant droit','Chant arrondi','Retombée 4 cm']],['Dosseret',['Sans','Avec dosseret']],['Fourniture',FOURN]]);
+  O(SM,'Colonne de rangement',[...DIM,['Ouverture',['Porte pleine','Porte vitrée','Niches ouvertes','Mixte tiroirs/portes']],['Fixation',FIX],['Matériau',MAT],T('Teinte / finition')]);
+  O(SM,'Cuisine sur mesure (caissons)',[T('Longueur totale (cm)'),T('Hauteur meubles bas (cm)'),T('Hauteur meubles hauts (cm)'),['Forme',['Linéaire','En L','En U','Avec îlot','Double linéaire']],T('Nb de caissons bas'),T('Nb de caissons hauts'),T('Nb de colonnes'),M('Aménagements',['Tiroirs à casseroles','Meuble d’angle (Le Mans)','Casserolier','Range-épices','Poubelle tri encastrée','Range-couverts','Coulisses soft-close','Meuble four colonne','Meuble réfrigérateur encastré','Meuble lave-vaisselle','Meuble sous évier','Étagères ouvertes','Éclairage plan de travail']),['Matériau caisson',MAT],['Façades',['Mélaminé','Stratifié','Laqué mat','Laqué brillant','Bois massif','Placage chêne','Peinture au pistolet']],T('Teinte façades'),['Poignées',POIG],QUIN,['Plan de travail',['Fourni avec','À part (voir poste)']],['Fourniture',FOURN]]);
+  O(SM,'Façades de cuisine (remplacement)',[T('Nb de portes'),T('Nb de tiroirs'),T('Nb de façades d’angle'),['Matériau',['Stratifié','Laqué','Mélaminé','Bois','MDF peint']],T('Teinte'),['Poignées',POIG],['Charnières',['À conserver','À remplacer','Amortisseurs']],['Fourniture',FOURN]]);
+  O(SM,'Îlot sur mesure',[...DIM,['Forme',['Rectangulaire','En L','Arrondi','Avec table / bar']],M('Équipements',['Plaque encastrée','Évier','Lave-vaisselle','Prises','Tabourets / retombée bar','Rangements 2 côtés','Tiroirs']),['Plan',['Stratifié','Quartz','Granit','Bois','Céramique']],['Matériau caisson',MAT],T('Teinte / finition')]);
+  O(SM,'Plan de travail sur mesure',[T('Longueur (cm)'),T('Profondeur (cm)'),['Épaisseur',['2 cm','3 cm','4 cm','8 cm (chant épais)']],['Matière',['Stratifié','Bois massif','Quartz','Granit','Céramique','Inox','Béton ciré']],M('Découpes',['Évier','Plaque de cuisson','Évier + égouttoir','Prise encastrée']),['Chant',['Droit','Arrondi','Biseauté']],['Joints / angle',['Sans','Joint d’angle','Coupe d’onglet']],['Dosseret',['Sans','Avec dosseret','Crédence assortie']],['Fourniture',FOURN]]);
+  O(SM,'Tête de lit / lit coffre',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Tête de lit murale','Lit coffre','Alcôve avec chevets','Cadre de lit']],M('Équipements',['Chevets intégrés','Liseuses LED','Prises / USB','Niches','Rangements dessus','Tiroirs']),['Habillage',['Bois','Tissu capitonné','Simili','Peinture']],T('Teinte / finition')]);
+  O(SM,'Claustra / séparation bois',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Tasseaux verticaux','Tasseaux horizontaux','Lames espacées','Panneau ajouré','Cadre vitré']],T('Entraxe tasseaux (mm)'),['Fixation',['Sol-plafond','Au sol','Mur à mur','Suspendu']],['Matériau',['Chêne','Pin','Frêne','MDF peint','Alu']],T('Teinte / finition')]);
+  O(SM,'Cache-radiateur',[T('Largeur (cm)'),T('Hauteur (cm)'),T('Profondeur (cm)'),['Face',['Grille bois','Claustra','Métal perforé','Rotin / cannage','Pleine ajourée']],['Plateau haut',['Avec tablette','Sans']],['Matériau',MAT],T('Teinte / finition')]);
+  O(SM,'Caisson / coffrage bois',[T('Section (cm)'),['Usage',['Cache tuyaux','Cache poutre','Caisson de store','Coffre technique','Habillage compteur']],['Matériau',MAT],['Accès',['Fixe','Trappe démontable','Porte']]]);
+  O(SM,'Habillage mural bois (lambris, tasseaux)',[T('Hauteur (cm)'),['Type',['Lambris vertical','Lambris horizontal','Tasseaux','Soubassement','Panneaux décors','Bardage intérieur','Cannage']],['Essence',['Pin','Chêne','Frêne','Noyer','MDF peint','Contreplaqué']],['Pose',['Collée','Clouée sur tasseaux','Agrafée']],['Finition',['Brut','Peinture','Lasure','Huile','Vernis']],['Fourniture',FOURN]]);
+  O(SM,'Habillage / garniture d’escalier',[T('Nb de marches'),['Type',['Marches + contremarches','Marches seules','Nez de marche','Rampe / main courante','Limon']],['Matière',['Chêne','Hêtre','Pin','MDF à peindre','Stratifié','Sol vinyle']],['Finition',['Brut','Peint','Huilé','Vitrifié']],['Fourniture',FOURN]]);
+  O(SM,'Niche / alcôve aménagée',[...DIM,M('Aménagement',['Étagères','Éclairage LED','Porte','Tiroir','Plan de travail','Prise']),['Matériau',MAT],T('Teinte / finition')]);
+  O(SM,'Meuble sur mesure (autre)',[...DIM,T('Type de meuble'),['Matériau',MAT],T('Teinte / finition'),['Portes',portes],T('Nb tiroirs'),T('Nb étagères'),['Poignées',POIG],QUIN,['Éclairage',ECL],['Fixation',FIX],['Fourniture',FOURN]]);
+  O(SM,'Porte sur mesure (hors standard)',[T('Largeur (cm)'),T('Hauteur (cm)'),T('Épaisseur (mm)'),['Type',['Battante','Coulissante','Galandage','Pivot','Va-et-vient','Porte jumelée','Porte cintrée']],['Âme',['Alvéolaire','Pleine','Coupe-feu','Phonique']],['Finition',['À peindre','Laquée','Chêne','Vitrée','Miroir']],['Quincaillerie',['Serrure + poignée','Poignée seule','Condamnation (SDB/WC)','Bec de cane','Crémone']],['Fourniture',FOURN]]);
+  O(SM,'Trappe d’accès / porte coffre technique',[T('Largeur (cm)'),T('Hauteur (cm)'),['Usage',['Compteur','Vanne / arrivée d’eau','Tableau électrique','Baignoire (tablier)','Gaine technique']],['Finition',['À peindre','Assorti au mur','Carrelable']]]);
+
+  /* ===== MENUISERIE : compléments ===== */
+  add('Menuiserie',[['Moulure / baguette / quart-de-rond','ml'],['Tablette de fenêtre / appui','ml'],['Seuil de porte','u'],['Huisserie seule','u'],['Cadre de porte à rénover (rabotage)','u'],['Trappe de visite bois','u'],['Rideau métallique / porte de garage',''],['Mise en jeu / réglage menuiseries','u'],['Rénovation fenêtres bois (décapage + peinture)','u'],['Moustiquaire','u'],['Chatière / ouvrant ventilation','u']]);
+  O('Menuiserie','Moulure / baguette / quart-de-rond',[['Type',['Quart-de-rond','Baguette plate','Corniche bois','Plinthe haute','Champlat','Cimaise']],['Matière',['MDF prépeint','Pin','Chêne','PVC']],T('Hauteur / section (mm)')]);
+  O('Menuiserie','Tablette de fenêtre / appui',[T('Profondeur (cm)'),['Matière',['Bois','Stratifié','Pierre','Marbre','Quartz','Alu']]]);
+  O('Menuiserie','Seuil de porte',[['Type',['Barre de seuil alu','Seuil bois','Seuil pierre','Seuil PMR']]]);
+
+  /* ===== MÉTALLERIE / SERRURERIE ===== */
+  const MET='Métallerie / Serrurerie';
+  add(MET,[
+   ['Verrière d’atelier','u'],['Cloison vitrée métal','u'],['Garde-corps métal','ml'],['Main courante','ml'],['Escalier métallique','u'],['Porte métallique / grille','u'],
+   ['Grille de défense / de ventilation','u'],['Portail / portillon','u'],['Marquise / auvent','u'],['Étagères métal / console','u'],['Structure métallique (poutre, poteau)','u'],
+   ['Rambarde / garde-corps de fenêtre','ml'],['Soudure / réparation','' ],['Thermolaquage / peinture métal','m²'],['Pièce métallique sur mesure','u']
+  ],'Sécurité');
+  const COUL=['Noir (RAL 9005)','Gris anthracite (RAL 7016)','Blanc','Brut verni','RAL à choisir'];
+  O(MET,'Verrière d’atelier',[T('Largeur (cm)'),T('Hauteur (cm)'),['Découpage',['1 vantail','2 carreaux','3 carreaux','4 carreaux','6 carreaux','Sur plan']],['Ouverture',['Fixe','1 porte battante','2 portes battantes','Porte coulissante','Porte pivotante']],['Vitrage',['Simple (feuilleté)','Sécurit','Dépoli','Fumé','Double']],['Profilé',['Acier','Alu','Inox']],['Couleur',COUL],['Pose',['Entre mur et plafond','Sur allège','Sur muret','Sur bati bois']],['Fourniture',FOURN]]);
+  O(MET,'Cloison vitrée métal',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Fixe','Avec porte','Coulissante','Pivotante']],['Vitrage',['Feuilleté','Trempé','Dépoli','Fumé']],['Profilé',['Acier','Alu']],['Couleur',COUL]]);
+  O(MET,'Garde-corps métal',[['Type',['Barreaudage vertical','Barreaudage horizontal','Verre','Câbles inox','Tôle perforée','Sur plan']],T('Hauteur (cm)'),['Pose',['Sur dalle','Latérale','Sur muret','Entre murs']],['Couleur',COUL],['Finition',['Peint','Thermolaqué','Galvanisé','Inox']]]);
+  O(MET,'Main courante',[['Matière',['Bois','Inox','Acier laqué','Alu']],['Fixation',['Murale','Sur garde-corps','Scellée']]]);
+  O(MET,'Escalier métallique',[T('Hauteur à franchir (cm)'),T('Largeur (cm)'),T('Nb de marches'),['Type',['Droit','Quart tournant','Demi-tournant','Hélicoïdal','Limon central']],['Marches',['Bois','Métal','Verre','Caillebotis']],['Couleur',COUL]]);
+  O(MET,'Porte métallique / grille',[T('Largeur (cm)'),T('Hauteur (cm)'),['Usage',['Entrée','Cave','Technique','Sécurité','Séparation']],['Serrure',['1 point','3 points','5 points','À cylindre européen']],['Couleur',COUL]]);
+  O(MET,'Portail / portillon',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Battant','Coulissant','Portillon','Électrique']],['Matière',['Acier','Alu','Fer forgé']],['Couleur',COUL],['Motorisation',['Sans','Avec','Interphone']]]);
+  O(MET,'Pièce métallique sur mesure',[...DIM,T('Description'),['Matière',['Acier','Inox','Alu','Laiton']],['Couleur',COUL]]);
+
+  /* ===== VITRERIE / MIROITERIE ===== */
+  const VIT='Vitrerie / Miroiterie';
+  add(VIT,[['Miroir sur mesure','u'],['Miroir de salle de bain','u'],['Crédence en verre','ml'],['Paroi de douche sur mesure','u'],['Vitrage fixe sur mesure','u'],['Séparation vitrée','u'],['Dessus de table / plateau verre','u'],['Porte vitrée / porte verre','u'],['Film adhésif / dépoli','m²'],['Remplacement vitre cassée','u'],['Pose de miroir mural (dalles)','m²']],'Métallerie / Serrurerie');
+  O(VIT,'Miroir sur mesure',[T('Largeur (cm)'),T('Hauteur (cm)'),['Forme',['Rectangulaire','Rond','Ovale','Arche','Sur plan']],['Bords',['Chant poli','Biseauté','Brut']],['Fixation',['Collé','Vissé (rosaces)','Suspendu','Sur panneau']],M('Options',['Anti-buée','Éclairage LED','Sécurit','Dépoli','Antiqué / vieilli']),['Fourniture',FOURN]]);
+  O(VIT,'Miroir de salle de bain',[T('Largeur (cm)'),T('Hauteur (cm)'),M('Options',['Éclairage LED','Anti-buée','Prise rasoir','Placard / armoire miroir','Loupe','Interrupteur tactile'])]);
+  O(VIT,'Crédence en verre',[T('Longueur (cm)'),T('Hauteur (cm)'),['Verre',['Laqué couleur','Extra-clair','Imprimé / décor','Dépoli','Miroir']],T('Teinte'),T('Nb de découpes (prises, plaque)')]);
+  O(VIT,'Paroi de douche sur mesure',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Fixe','Porte pivotante','Coulissante','Walk-in','Angle','Sur mesure']],['Verre',['Clair 8 mm','Dépoli','Fumé','Sérigraphié']],['Profilé',['Chrome','Noir','Inox brossé','Sans profilé']],M('Options',['Traitement anti-calcaire','Barre de renfort','Jonction murale'])]);
+  O(VIT,'Vitrage fixe sur mesure',[T('Largeur (cm)'),T('Hauteur (cm)'),['Vitrage',['Simple','Double','Feuilleté','Sécurit','Phonique']],['Châssis',['Bois','Alu','Acier','PVC']]]);
+  O(VIT,'Séparation vitrée',[T('Largeur (cm)'),T('Hauteur (cm)'),['Cadre',['Sans','Alu','Acier','Bois']],['Verre',['Clair','Dépoli','Fumé','Feuilleté']]]);
+  O(VIT,'Dessus de table / plateau verre',[T('Longueur (cm)'),T('Largeur (cm)'),['Forme',['Rectangle','Rond','Ovale']],['Épaisseur',['6 mm','8 mm','10 mm','12 mm']]]);
+  O(VIT,'Porte vitrée / porte verre',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Battante','Coulissante','Pivotante']],['Verre',['Clair','Dépoli','Fumé','Feuilleté']],['Ferrures',['Charnières verre','Rail apparent','Pivot']]]);
+  O(VIT,'Pose de miroir mural (dalles)',[['Type',['Miroir collé','Dalles biseautées','Panneau fumé','Salle de sport']],T('Épaisseur (mm)')]);
+
+  /* ===== REVÊTEMENTS MURAUX / DÉCO ===== */
+  const REV='Revêtements muraux / Déco';
+  add(REV,[['Enduit décoratif (chaux, stuc, tadelakt)','m²'],['Béton ciré mural','m²'],['Peinture décorative / effets','m²'],['Pierre de parement','m²'],['Briquettes de parement','m²'],['Panneaux muraux 3D / acoustiques','m²'],['Papier peint panoramique','m²'],['Moulures décoratives / rosaces','ml'],['Corniche staff / plâtre','ml'],['Cimaise / frise','ml'],['Tissu mural / feutre','m²'],['Liège / revêtement naturel','m²'],['Verre laqué mural','m²']],'Peinture');
+  O(REV,'Enduit décoratif (chaux, stuc, tadelakt)',[['Type',['Chaux','Stuc vénitien','Tadelakt','Microciment','Béton ciré','Enduit sable']],['Fini',['Mat','Satiné','Ciré / lustré']],T('Teinte'),['Support',['Placo','Enduit existant','Carrelage','Béton']]]);
+  O(REV,'Béton ciré mural',[['Zone',['Murs','Douche','Crédence','Sol + murs']],['Couches',['2 couches','3 couches']],['Finition',['Mat','Satin','Hydrofuge']],T('Teinte')]);
+  O(REV,'Pierre de parement',[['Type',['Plaquettes','Panneaux','Pierre naturelle']],['Aspect',['Lisse','Rustique','Dalle fine']],['Fourniture',FOURN]]);
+  O(REV,'Panneaux muraux 3D / acoustiques',[['Type',['Acoustique feutre','3D plâtre','Tasseaux sur feutre','Stratifié rainuré']],T('Dimensions panneau')]);
+  O(REV,'Moulures décoratives / rosaces',[['Type',['Moulure murale','Corniche','Rosace','Cimaise','Baguette décor']],['Matière',['Plâtre','Polystyrène','Polyuréthane','Bois','MDF']]]);
+
+  /* ===== ÉTANCHÉITÉ / HUMIDITÉ ===== */
+  const ETA='Étanchéité / Humidité';
+  add(ETA,[['Étanchéité toit-terrasse','m²'],['Étanchéité balcon / terrasse','m²'],['Étanchéité sous carrelage (pièce humide)','m²'],['Traitement humidité murs (injection)','ml'],['Cuvelage / tanking','m²'],['Traitement anti-moisissures','m²'],['Hydrofuge / imperméabilisation façade','m²'],['Pare-vapeur','m²'],['Réparation fuite / infiltration',''],['Recherche de fuite','']],'Extérieur / façade');
+  O(ETA,'Étanchéité toit-terrasse',[['Procédé',['Bitume','EPDM','PVC','Résine','Liquide (SEL)']],['Isolation',['Avec','Sans']],['Finition',['Gravillon','Dalles sur plots','Végétalisée','Aucune']]]);
+  O(ETA,'Étanchéité balcon / terrasse',[['Procédé',['Résine','SEL','Membrane','Bitume']],['Finition',['Carrelage','Gravillon','Peinture','Dalles sur plots']]]);
+  O(ETA,'Traitement humidité murs (injection)',[['Cause',['Remontées capillaires','Infiltration','Condensation','À diagnostiquer']],['Procédé',['Injection résine','Enduit assainissant','Drainage','VMC']]]);
+
+  /* ===== COURANTS FAIBLES / DOMOTIQUE ===== */
+  const DOM='Domotique / Courants faibles';
+  add(DOM,[['Baie de brassage / coffret VDI',''],['Prise RJ45 (cat. 6)','u'],['Borne Wi-Fi','u'],['Fibre optique (raccordement intérieur)',''],['Vidéosurveillance','u'],['Domotique (éclairage / volets)',''],['Thermostat connecté','u'],['Interphone / visiophone','u'],['Sono encastrée / multiroom','u'],['Antenne TV / parabole',''],['Contrôle d’accès / badge',''],['Détecteur de présence','u'],['Variateur','u'],['Prise USB / USB-C','u'],['Alarme connectée','' ]],'Sécurité');
+  O(DOM,'Domotique (éclairage / volets)',[['Protocole',['Filaire (KNX)','Radio (Zigbee / Z-Wave)','Wi-Fi','Somfy','Legrand / Netatmo','Hager / Coviva']],M('Pilotage',['Éclairage','Volets roulants','Chauffage','Prises','Scénarios','Vocal','Appli smartphone'])]);
+  O(DOM,'Vidéosurveillance',[['Type',['Caméra intérieure','Caméra extérieure','Visiophone']],['Enregistrement',['Cloud','NVR local','Carte SD']],T('Nb de caméras')]);
+  O(DOM,'Sono encastrée / multiroom',[T('Nb de pièces'),['Type',['Enceintes plafond','Enceintes murales','Barre de son câblée']]]);
+
+  /* ===== STORES / FERMETURES ===== */
+  const STO='Stores / Fermetures';
+  add(STO,[['Store banne','u'],['Store intérieur (enrouleur, bateau)','u'],['Rideaux + tringle','u'],['Voilage / double rideau','u'],['Volet battant (neuf)','u'],['Volet coulissant','u'],['Brise-soleil orientable (BSO)','u'],['Pergola / voile d’ombrage','u'],['Moustiquaire','u'],['Store vénitien / à lamelles','u'],['Rail rideau / tringle','ml']],'Menuiserie sur mesure');
+  O(STO,'Store banne',[T('Largeur (cm)'),T('Avancée (cm)'),['Commande',['Manivelle','Moteur filaire','Moteur radio','Solaire']],T('Teinte toile'),['Fixation',['Mur','Plafond','Coffre intégral']]]);
+  O(STO,'Store intérieur (enrouleur, bateau)',[T('Largeur (cm)'),T('Hauteur (cm)'),['Type',['Enrouleur','Bateau','Jour/nuit','Vénitien','Plissé','Panneau japonais']],['Occultation',['Tamisant','Occultant','Thermique']],['Commande',['Chaînette','Moteur','Radio']]]);
+  O(STO,'Rideaux + tringle',[T('Longueur tringle (cm)'),T('Hauteur sous plafond (cm)'),['Tringle',['Simple','Double','Rail','Encastrée']],['Tissu',['À fournir client','À fournir MTS']],['Confection',['Œillets','Pattes','Plis','Tête de tringle']]]);
+  O(STO,'Volet battant (neuf)',[T('Largeur (cm)'),T('Hauteur (cm)'),['Matériau',['Bois','Alu','PVC']],['Nb de vantaux',['1','2','3']],['Style',['Persienné','Plein','Barres et écharpes']]]);
+
+  /* ===== PLOMBERIE : compléments ===== */
+  add('Plomberie',[['Douche à l’italienne (caniveau / siphon)',''],['Siphon de sol','u'],['Accessoires SDB (porte-serviettes, patères…)','u'],['Nourrice / collecteur',''],['Robinet extérieur','u'],['Vidange / purge / remise en eau',''],['Désembouage',''],['Groupe de sécurité','u'],['Disconnecteur','u'],['Compteur d’eau (déplacement)',''],['Débouchage / curage',''],['Lave-mains','u'],['Cabine de douche / hydromassante',''],['Colonne de douche à encastrer',''],['Fontaine / robinet osmoseur','u'],['Réseau gaz (mise en conformité)','']]);
+  O('Plomberie','Douche à l’italienne (caniveau / siphon)',[T('Dimensions zone (cm)'),['Évacuation',['Siphon central','Caniveau mural','Caniveau central','Sol continu']],['Pente',['Faite sur chape','Bac préfabriqué (type Wedi)']],['Étanchéité',['Natte','Résine SPEC']],['Fourniture',FOURN]]);
+  O('Plomberie','Accessoires SDB (porte-serviettes, patères…)',[M('Quoi',['Porte-serviettes','Patères','Porte-papier','Brosse WC','Étagère douche','Barre de maintien','Distributeur savon','Miroir grossissant']),['Finition',['Chrome','Noir','Inox','Laiton','Doré']]]);
+  O('Plomberie','Cabine de douche / hydromassante',[T('Dimensions (cm)'),['Type',['Cabine intégrale','Hydromassante','Vapeur / hammam']]]);
+
+  /* ===== ÉLECTRICITÉ : compléments ===== */
+  add('Électricité',[['Prise USB / USB-C','u'],['Variateur','u'],['Détecteur de présence','u'],['Bandeau LED / ruban','ml'],['Rail à spots','ml'],['Prise de sol / en colonne','u'],['Sortie de câble','u'],['Prise commandée','u'],['Télérupteur / minuterie','u'],['Éclairage de placard / meuble','u'],['Luminaire design (fourniture + pose)','u'],['Alimentation four / plaque (dédiée)','u'],['Alimentation chauffe-eau','u'],['Alimentation climatisation','u'],['Câblage volet / store électrique','u'],['Plan de recolement / schéma unifilaire','']]);
+  O('Électricité','Bandeau LED / ruban',[['Type',['LED blanc chaud','LED blanc froid','RGB','Profilé alu encastré']],['Emplacement',['Placard','Plan de travail','Gorge lumineuse','Plinthe','Sous meuble','Escalier']],['Alimentation',['Driver + variateur','Driver simple','Radio']]]);
+  O('Électricité','Éclairage de placard / meuble',[['Type',['Bandeau','Spot','Réglette','À détecteur de porte']],T('Nb de points')]);
+  O('Électricité','Variateur',[['Type',['Rotatif','Tactile','Connecté']],['Compatibilité',['LED','Halogène']]]);
+
+  /* ===== PLÂTRERIE : compléments ===== */
+  add('Plâtrerie',[['Gorge lumineuse / joint creux','ml'],['Plafond tendu','m²'],['Plafond acoustique','m²'],['Habillage poutre','ml'],['Faux plafond avec caisson (rideau, LED)','ml'],['Carreaux de plâtre','m²'],['Ragréage mural / lissage','m²'],['Plâtre traditionnel','m²'],['Rebouchage trous / fissures','' ],['Plaque feu / cloison coupe-feu','m²'],['Soffite / retombée','ml'],['Cloison vitrée (placo + vitrage)','m²']]);
+  O('Plâtrerie','Gorge lumineuse / joint creux',[['Type',['Gorge LED','Joint creux','Retombée à LED','Cache-rideau']],T('Largeur gorge (cm)'),T('Hauteur retombée (cm)')]);
+  O('Plâtrerie','Plafond tendu',[['Aspect',['Mat','Satin','Laqué','Translucide']],['Éclairage',['Spots','Rétroéclairé','Sans']]]);
+  O('Plâtrerie','Habillage poutre',[['Type',['Coffrage placo','Coffrage bois','Cache-poutre décoratif']],T('Section (cm)')]);
+
+  /* ===== PEINTURE : compléments ===== */
+  add('Peinture',[['Laque meubles / cuisine (relooking)','u'],['Peinture carrelage','m²'],['Peinture sol (béton / parquet)','m²'],['Enduit de lissage','m²'],['Peinture anti-humidité / anti-moisissure','m²'],['Rénovation fenêtres bois','u'],['Peinture garde-corps / ferronnerie','ml'],['Peinture cage d’escalier','m²'],['Traitement bois (xylophène)','m²'],['Application sous-couche / impression','m²'],['Peinture plafond tendu / spécial','m²'],['Protection chantier (bâches, adhésifs)','']]);
+  O('Peinture','Laque meubles / cuisine (relooking)',[T('Nb de portes'),T('Nb de tiroirs'),['Finition',['Laque mat','Laque satin','Laque brillant','Peinture résine']],T('Teinte'),['Application',['Pistolet','Rouleau laque']],['Démontage',['Avec','Sans']]]);
+  O('Peinture','Peinture carrelage',[['Zone',['Sol','Murs','Crédence','Douche']],['Produit',['Résine','Peinture spéciale']],T('Teinte')]);
+  O('Peinture','Rénovation fenêtres bois',[T('Nb de vantaux'),['Travaux',['Décapage','Ponçage','Peinture','Lasure','Mastic vitrage']],['Face',['Intérieur','Extérieur','Les deux']]]);
+
+  /* ===== SOL : compléments ===== */
+  add('Sol',[['Carrelage extérieur','m²','S'],['Terrasse bois / composite','m²'],['Dalles sur plots','m²'],['Gazon synthétique','m²'],['Pierre naturelle / marbre','m²','S'],['Tomettes / carreaux ciment','m²','S'],['Mosaïque sol','m²'],['Parquet escalier / marches','u'],['Carrelage escalier','u'],['Joint de dilatation / fractionnement','ml'],['Plinthes carrelées','ml'],['Dépose + repose parquet','m²'],['Traitement du support (primaire, fibres)','m²'],['Seuil pierre / marbre','u']]);
+  O('Sol','Terrasse bois / composite',[['Matière',['Bois exotique','Pin traité','Composite','Bambou','Douglas']],['Structure',['Lambourdes','Plots réglables','Sur dalle']],T('Épaisseur lames (mm)'),['Fourniture',FOURN]]);
+  O('Sol','Pierre naturelle / marbre',[['Matière',['Marbre','Travertin','Granit','Ardoise','Pierre de Bourgogne','Calcaire']],T('Format'),['Finition',['Poli','Adouci','Brossé','Flammé']]]);
+  O('Sol','Tomettes / carreaux ciment',[['Type',['Tomettes','Carreaux ciment','Hexagonal','Motifs']],T('Format'),['Pose',['Colle','Mortier','Joint large']]]);
+  O('Sol','Carrelage extérieur',[['Type',['Antidérapant','Grès cérame 2 cm','Dalle pierre']],T('Format'),['Pose',['Collée','Sur plots','Mortier']]]);
+
+  /* ===== FAÏENCE : compléments ===== */
+  add('Faïence',[['Plan de douche carrelé (à bâtir)',''],['Banquette de douche carrelée',''],['Tablier de baignoire carrelé',''],['Plan vasque maçonné carrelé',''],['Joint silicone / sanitaire','ml'],['Angles / baguettes de finition','ml'],['Étanchéité murs humides','m²']]);
+  O('Faïence','Plan de douche carrelé (à bâtir)',[T('Dimensions (cm)'),['Pente',['Siphon central','Caniveau']],['Revêtement',['Mosaïque','Grand format','Carrelage antidérapant']]]);
+  O('Faïence','Banquette de douche carrelée',[T('Longueur (cm)'),T('Hauteur (cm)'),T('Profondeur (cm)')]);
+  O('Faïence','Plan vasque maçonné carrelé',[T('Longueur (cm)'),T('Profondeur (cm)'),['Revêtement',['Carrelage','Béton ciré','Pierre']]]);
+
+  /* ===== CUISINE : compléments ===== */
+  add('Cuisine',[['Plaque de cuisson (pose)','u'],['Four encastré (pose)','u'],['Réfrigérateur encastrable','u'],['Lave-vaisselle encastrable','u'],['Robinet eau filtrée / osmoseur','u'],['Éclairage plan de travail','ml'],['Poignées / quincaillerie (pose)','u'],['Découpe plan de travail (évier, plaque)','u'],['Joints silicone plan / crédence','ml'],['Remplacement façades','u'],['Remplacement plan de travail','ml'],['Montage meubles (kit)','u'],['Livraison / manutention cuisine','']]);
+  O('Cuisine','Éclairage plan de travail',[['Type',['Réglette LED','Bandeau LED','Spots sous meuble']],['Commande',['Interrupteur','Détecteur','Tactile']]]);
+  O('Cuisine','Remplacement plan de travail',[T('Longueur (cm)'),T('Profondeur (cm)'),['Matière',['Stratifié','Bois','Quartz','Granit','Céramique']],M('Découpes',['Évier','Plaque','Angle'])]);
+
+  /* ===== GROS ŒUVRE / DÉMOLITION / DIVERS ===== */
+  add('Divers',[['Visite de métrage / relevé précis',''],['Plans / dessin 3D',''],['Maîtrise d’œuvre / suivi de chantier',''],['Permis / déclaration (suivi)',''],['Heures de régie','h'],['Protection des sols','m²'],['Stationnement camion / monte-matériaux',''],['Remise en état / retouches finales',''],['Réception de chantier',''],['Assurance dommage-ouvrage',''],['Étude thermique / DPE',''],['Livraison / manutention',''],['Nettoyage vitres','m²']]);
+  O('Divers','Heures de régie',[['Métier',['Plombier','Électricien','Peintre','Carreleur','Menuisier','Maçon','Manœuvre']],T('Nb d’intervenants')]);
+  add('Démolition',[['Dépose garde-corps','ml'],['Dépose volets','u'],['Dépose escalier',''],['Dépose placards / dressing',''],['Dépose isolation','m²'],['Décapage / grattage murs','m²'],['Dépose appareils sanitaires et robinetterie',''],['Carottage / percement','u'],['Protection et bâchage',''],['Tri et évacuation en déchetterie','']]);
+  add('Gros œuvre',[['Maçonnerie petits travaux (jours)','j'],['Surélévation / agrandissement',''],['Escalier béton',''],['Soubassement / muret','ml'],['Reprise en sous-œuvre','' ],['Coulage de dalle / plot','u'],['Percement pour VMC / hotte','u']]);
+  add('Extérieur / façade',[['Terrasse bois','m²'],['Dallage extérieur','m²'],['Pergola / abri','u'],['Allée / enrobé / pavés','m²'],['Mur de clôture','ml'],['Éclairage extérieur / jardin',''],['Arrosage automatique',''],['Végétalisation / aménagement paysager','']]);
+  add('Chauffage',[['Ballon tampon / préparateur',''],['Vase d’expansion','u'],['Circulateur','u'],['Robinet thermostatique','u'],['Programmation / régulation',''],['Conduit de fumée / tubage',''],['Radiateur design / à décor','u']]);
+  add('Ventilation / Clim',[['Extracteur salle de bain','u'],['Entrée d’air (menuiserie)','u'],['Caisson VMC (remplacement)',''],['Conduits / gaines VMC','ml'],['Grille de ventilation','u']]);
+  add('Sécurité',[['Porte blindée (pose)',''],['Barre anti-effraction / verrou','u'],['Volet de sécurité','u'],['Détecteur de monoxyde de carbone','u'],['Extincteur / alarme incendie','u']]);
+
+  /* ===== pertinence par type de pièce ===== */
+  window.__relMore=({
+   [SM+' : Meuble de salle de bain sur mesure']:['sdb','wc'],[SM+' : Plan vasque sur mesure']:['sdb','wc'],[SM+' : Colonne de rangement']:['sdb','wc','cuisine','tech','sec'],
+   [SM+' : Cuisine sur mesure (caissons)']:['cuisine'],[SM+' : Façades de cuisine (remplacement)']:['cuisine'],[SM+' : Îlot sur mesure']:['cuisine','sec'],[SM+' : Plan de travail sur mesure']:['cuisine','sdb','tech'],
+   [SM+' : Meuble TV / mur TV']:['sec'],[SM+' : Tête de lit / lit coffre']:['sec'],[SM+' : Bureau / poste de travail']:['sec'],[SM+' : Dressing sur mesure']:['sec','tech'],[SM+' : Placard mural sur mesure']:['sec','tech','cuisine'],
+   [SM+' : Meuble d’entrée / vestiaire']:['sec'],[SM+' : Banc / banquette (avec coffre)']:['sec','cuisine','ext'],[SM+' : Bibliothèque sur mesure']:['sec'],
+   [VIT+' : Miroir de salle de bain']:['sdb','wc'],[VIT+' : Crédence en verre']:['cuisine','sdb'],[VIT+' : Paroi de douche sur mesure']:['sdb'],
+   'Plomberie : Douche à l’italienne (caniveau / siphon)':['sdb'],'Plomberie : Accessoires SDB (porte-serviettes, patères…)':['sdb','wc'],'Plomberie : Cabine de douche / hydromassante':['sdb'],'Plomberie : Lave-mains':['wc','sdb'],'Plomberie : Fontaine / robinet osmoseur':['cuisine'],'Plomberie : Robinet extérieur':['ext'],
+   'Faïence : Plan de douche carrelé (à bâtir)':['sdb'],'Faïence : Banquette de douche carrelée':['sdb'],'Faïence : Tablier de baignoire carrelé':['sdb'],'Faïence : Plan vasque maçonné carrelé':['sdb','wc'],
+   'Sol : Carrelage extérieur':['ext'],'Sol : Terrasse bois / composite':['ext'],'Sol : Dalles sur plots':['ext'],'Sol : Gazon synthétique':['ext'],
+   'Cuisine : Plaque de cuisson (pose)':['cuisine'],'Cuisine : Four encastré (pose)':['cuisine'],'Cuisine : Éclairage plan de travail':['cuisine'],
+   'Électricité : Bandeau LED / ruban':['sec','cuisine','sdb','wc','tech'],'Électricité : Alimentation four / plaque (dédiée)':['cuisine'],
+   [STO+' : Store banne']:['ext','sec'],[STO+' : Pergola / voile d’ombrage']:['ext'],
+   [ETA+' : Étanchéité toit-terrasse']:['ext'],[ETA+' : Étanchéité balcon / terrasse']:['ext'],[ETA+' : Étanchéité sous carrelage (pièce humide)']:['sdb','wc','cuisine']
+  });
+})();
+
+const ITEM={}; TRADES.forEach(([t,a])=>a.forEach(([l,u,pre])=>{ ITEM[t+' : '+l]={u:u||'',pre:pre||''}; }));
+function roomCat(nom){
+  const n=String(nom).toLowerCase();
+  if(/salle de bain|sdb|salle d.eau|douche/.test(n)) return 'sdb';
+  if(/wc|toilette/.test(n)) return 'wc';
+  if(/cuisine/.test(n)) return 'cuisine';
+  if(/balcon|terrasse|jardin|ext[ée]rieur|fa[çc]ade|toiture|toit/.test(n)) return 'ext';
+  if(/cave|garage|buanderie|cellier|local|combles/.test(n)) return 'tech';
+  if(/salon|s[ée]jour|chambre|couloir|entr[ée]e|bureau|dressing|palier|mezzanine|salle [àa] manger/.test(n)) return 'sec';
+  return 'any';
+}
+/* où chaque métier / poste a du sens (absent = partout) */
+const REL_TRADE={'Cuisine':['cuisine'],'Faïence':['sdb','wc','cuisine'],'Extérieur / façade':['ext','tech'],'Gros œuvre':['sec','cuisine','sdb','wc','tech','ext']};
+const REL_ITEM={
+ 'Plomberie : Douche':['sdb'],'Plomberie : Receveur de douche':['sdb'],'Plomberie : Paroi de douche':['sdb'],'Plomberie : Colonne / robinetterie douche':['sdb'],'Plomberie : Baignoire':['sdb'],
+ 'Plomberie : Meuble vasque':['sdb','wc'],'Plomberie : Lavabo':['sdb','wc'],'Plomberie : Bidet':['sdb','wc'],
+ 'Plomberie : WC':['wc','sdb'],'Plomberie : WC suspendu':['wc','sdb'],'Plomberie : WC broyeur':['wc','sdb','tech'],
+ 'Plomberie : Évier / robinetterie':['cuisine','tech'],'Plomberie : Attente lave-vaisselle':['cuisine'],'Plomberie : Attente lave-linge':['sdb','cuisine','tech'],
+ 'Plomberie : Chauffe-eau':['sdb','wc','cuisine','tech'],'Plomberie : Ballon thermodynamique':['sdb','wc','cuisine','tech'],'Plomberie : Mitigeur':['sdb','wc','cuisine','tech'],
+ 'Électricité : Hotte':['cuisine'],'Électricité : Spot encastré':['sec','cuisine','sdb','wc','tech'],
+ 'Chauffage : Sèche-serviettes':['sdb'],'Électricité : Sèche-serviettes (alim.)':['sdb'],'Chauffage : Radiateur':['sec','cuisine','sdb','tech'],
+ 'Menuiserie : Plan de travail':['cuisine'],'Menuiserie : Meubles cuisine':['cuisine'],'Menuiserie : Placard / dressing':['sec','tech'],'Menuiserie : Escalier':['sec','ext','tech'],
+ 'Ventilation / Clim : VMC simple flux':['sdb','wc','cuisine'],'Ventilation / Clim : VMC double flux':['sdb','wc','cuisine'],'Ventilation / Clim : Bouche d’extraction':['sdb','wc','cuisine'],'Ventilation / Clim : Conduit hotte':['cuisine'],
+ 'Sol : Plinthes':['sec','cuisine','sdb','wc','tech'],'Sol : Barre de seuil':['sec','cuisine','sdb','wc','tech'],'Sol : Nez de marche':['sec','ext','tech'],
+ 'Démolition : Dépose sanitaires':['sdb','wc','cuisine'],'Démolition : Dépose cuisine':['cuisine'],
+ 'Peinture : Boiseries':['sec','cuisine','sdb','wc','tech'],'Peinture : Façade':['ext'],'Peinture : Peinture façade':['ext'],
+ 'Faïence : Étanchéité douche (SPEC)':['sdb'],'Faïence : Niche carrelée':['sdb'],'Faïence : Crédence':['cuisine','sdb'],
+ 'Électricité : Ventilation / VMC':['sdb','wc','cuisine'],'Électricité : Éclairage extérieur':['ext'],'Électricité : Borne de recharge véhicule':['ext','tech'],
+ 'Divers : Échafaudage':['ext'],'Plâtrerie : Plaque hydrofuge (pièce humide)':['sdb','wc','cuisine'],'Plâtrerie : Isolation combles':['tech','sec']
+};
+Object.assign(REL_ITEM,window.__relMore||{}); try{delete window.__relMore;}catch(e){}
+let showAllTrades=new Set();
+function itemShown(t,l,cat,all){
+  if(all||cat==='any') return true;
+  const r=REL_ITEM[t+' : '+l]; return !r||r.includes(cat);
+}
+function tradeShown(t,items,cat,all,cur){
+  if(all||cat==='any') return true;
+  if(items.some(([l])=>cur.includes(t+' : '+l))) return true;
+  const r=REL_TRADE[t]; if(r&&!r.includes(cat)) return false;
+  return items.some(([l])=>itemShown(t,l,cat,all));
+}
+function tradesFor(nom){
+  const cat=roomCat(nom);
+  const first=cat==='sdb'||cat==='wc'?['Démolition','Plomberie','Faïence','Sol','Électricité']:cat==='cuisine'?['Démolition','Cuisine','Plomberie','Électricité','Faïence']:[];
+  const a=TRADES.filter(t=>first.includes(t[0])).sort((x,y)=>first.indexOf(x[0])-first.indexOf(y[0]));
+  return a.concat(TRADES.filter(t=>!first.includes(t[0])));
+}
+function tagsFor(nom){
+  const n=String(nom).toLowerCase();
+  if(/salle de bain|sdb|salle d.eau|douche/.test(n)) return TAGS.sdb;
+  if(/cuisine/.test(n)) return TAGS.cuisine;
+  if(/^wc|toilette/.test(n)) return TAGS.wc;
+  return TAGS.gen;
+}
+const newTech=()=>({etat:'',note:'',photos:[],type:''});
+function newDossier(){
+  return {
+    id:uid(), created:Date.now(), updated:Date.now(), statut:'', termine:0,
+    client:{nom:'',tel:'',email:'',adresse:'',date:todayISO(),budget:'',delai:'',projets:[],type:'',annee:'',etage:'',surface:''},
+    photos:[], pieces:[],
+    tech:{elec:newTech(),plomb:newTech(),chauf:newTech()},
+    verifs:[], contraintes:[], lots:{}, checks:{}, notes:'', remarques:'', legendes:{},
+    plan:null, planImages:[], surfaces:[]
+  };
+}
+function newRoom(nom){ return {id:uid(),nom:nom,L:'',l:'',H:'',m2:'',etat:'',travaux:[],qte:{},det:{},note:'',photos:[]}; }
+function normalize(d){
+  const b=newDossier(); const o=Object.assign(b,d);
+  o.client=Object.assign(newDossier().client,d.client||{});
+  o.tech={}; TECH.forEach(([k])=>{ o.tech[k]=Object.assign(newTech(),(d.tech||{})[k]||{}); });
+  ['photos','pieces','verifs','contraintes','planImages','surfaces'].forEach(k=>{ if(!Array.isArray(o[k])) o[k]=[]; });
+  o.pieces=o.pieces.map(p=>{ const r=Object.assign(newRoom(''),p); if(!r.qte||typeof r.qte!=='object') r.qte={}; if(!r.det||typeof r.det!=='object') r.det={}; return r; });
+  if(!o.legendes||typeof o.legendes!=='object') o.legendes={};
+  if(!o.lots||typeof o.lots!=='object') o.lots={};
+  if(!o.checks||typeof o.checks!=='object') o.checks={};
+  return o;
+}
+const surface=p=>{ const L=num(p.L),l=num(p.l); if(L>0&&l>0) return L*l; const m=num(p.m2); return m>0?m:0; };
+const murs=p=>{ const L=num(p.L),l=num(p.l); if(!(L>0&&l>0)) return 0; const H=num(p.H); return 2*(L+l)*(H>0?H:2.5); };
+const planCount=p=>p&&p.plans?p.plans.reduce((n,x)=>n+(x.els?x.els.length:0),0):0;
+function photoIds(d){
+  const s=new Set();
+  d.photos.forEach(i=>s.add(i)); d.pieces.forEach(p=>p.photos.forEach(i=>s.add(i)));
+  TECH.forEach(([k])=>d.tech[k].photos.forEach(i=>s.add(i)));
+  d.planImages.forEach(x=>s.add(x.id));
+  return s;
+}
+const countPhotos=d=>{ let n=d.photos.length; d.pieces.forEach(p=>n+=p.photos.length); TECH.forEach(([k])=>n+=d.tech[k].photos.length); return n; };
+function isEmpty(d){
+  const c=d.client;
+  if(c.nom||c.tel||c.email||c.adresse||c.annee||c.etage||c.surface||c.budget||c.delai||c.type||c.projets.length) return false;
+  if(d.pieces.length||d.photos.length||d.notes||d.remarques||d.verifs.length||d.contraintes.length) return false;
+  for(const [k] of TECH){ const t=d.tech[k]; if(t.etat||t.note||t.type||t.photos.length) return false; }
+  if(d.lots&&Object.values(d.lots).some(x=>x&&x.on)) return false;
+  return !planCount(d.plan);
+}
+function alertesAnnee(a){
+  const y=parseInt(a,10), out=[];
+  if(y>1000){
+    if(y<1949) out.push('Construit avant 1949 : risque de plomb (peintures) à signaler au client.');
+    if(y<1998) out.push('Construit avant 1998 : risque d’amiante, repérage à prévoir avant travaux.');
+  }
+  return out;
+}
+
+/* =====================================================================
+   ÉTAT
+   ===================================================================== */
+let D=null;                 /* dossier en cours */
+let tab='client';
+let openRoom=null;
+let viewDoc=null;           /* dossier affiché dans le document */
+let docEditing=false;
+let planReady=false;
+let lastPlanStr='';
+let photoTarget=null;
+let pendingShare=[];
+const urlCache={};
+
+/* =====================================================================
+   MESSAGES
+   ===================================================================== */
+let toastT=null;
+function toast(t,ms){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>{e.style.display='none'},ms||2200); }
+function busy(on,t){ $('#busy').classList.toggle('on',!!on); if(t) $('#busyTxt').textContent=t; }
+function setStatus(t,err){ const s=$('#status'); s.textContent=t; s.className=err?'err':''; }
+function titleUpdate(){ const n=D.client.nom.trim(); $('#titleTxt').textContent=n||'Nouveau dossier'; }
+function twoTap(el,fn){
+  if(el.classList.contains('armed')){ clearTimeout(el._t); el.classList.remove('armed'); fn(); return; }
+  el.classList.add('armed'); el._txt=el.textContent; el.textContent='Toucher encore pour confirmer';
+  el._t=setTimeout(()=>{ el.classList.remove('armed'); el.textContent=el._txt; },3000);
+}
+
+/* =====================================================================
+   SAUVEGARDE AUTOMATIQUE (à chaque modification, et quand on quitte)
+   ===================================================================== */
+let saveT=null, dirty=false;
+function saveSoon(now){ dirty=true; setStatus('Enregistrement…'); clearTimeout(saveT); saveT=setTimeout(doSave,now?0:450); }
+async function doSave(){
+  clearTimeout(saveT);
+  if(!dirty||!D) return;
+  dirty=false; D.updated=Date.now();
+  try{ await DB.put('draft',D,'cur'); setStatus('✓ Enregistré '+hhmm()+(D.client.adresse.trim()?' · '+D.client.adresse.trim().slice(0,32):'')); }
+  catch(e){ dirty=true; setStatus('⚠ Sauvegarde impossible',true); }
+}
+
+/* =====================================================================
+   PLAN (iframe) : l'appli reste la source de vérité
+   ===================================================================== */
+function planWin(){ try{ const w=$('#planFrame').contentWindow; return (w&&w.MTSPlan)?w:null; }catch(e){ return null; } }
+function planSnapshot(){
+  if(!planReady||!D) return;
+  try{
+    const w=planWin(); if(!w) return;
+    const s=JSON.stringify(w.MTSPlan.lire());
+    if(s!==lastPlanStr){ lastPlanStr=s; D.plan=JSON.parse(s); saveSoon(); updBadges(); }
+  }catch(e){}
+}
+function planLoad(){
+  try{
+    const w=planWin(); if(!w) return;
+    if(D.plan&&D.plan.plans&&D.plan.plans.length) w.MTSPlan.ecrire(clone(D.plan)); else w.MTSPlan.vider();
+    lastPlanStr=JSON.stringify(w.MTSPlan.lire());
+  }catch(e){}
+}
+
+/* =====================================================================
+   PHOTOS (compressées, stockées dans IndexedDB)
+   ===================================================================== */
+const PQ={std:{l:'Standard',max:1600,q:0.72},haute:{l:'Haute',max:3000,q:0.88},orig:{l:'Originale',max:0,q:0}};
+function photoQ(){ let k='haute'; try{ k=localStorage.getItem('mts_photoq')||'haute'; }catch(e){} return PQ[k]?k:'haute'; }
+function compress(file,max,q){
+  const cfg=PQ[photoQ()]; max=max||cfg.max||3000; q=q||cfg.q||0.88;
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file); const img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth,h=img.naturalHeight; const k=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',q);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src=url;
+  });
+}
+async function photoURL(id){
+  if(urlCache[id]) return urlCache[id];
+  const b=await DB.get('photos',id); if(!b) return null;
+  return (urlCache[id]=URL.createObjectURL(b));
+}
+function hydrate(root){
+  $$('img[data-pid]',root).forEach(async im=>{
+    try{ const u=await photoURL(im.dataset.pid); if(u) im.src=u; }catch(e){}
+  });
+}
+async function addPhotos(files,key){
+  const arr=getPath(D,key); if(!Array.isArray(arr)||!files.length) return;
+  busy(true,'Enregistrement des photos…');
+  const ok=[];
+  for(const f of files){
+    try{ const b=(photoQ()==='orig'&&/^image\/(jpeg|png)$/.test(f.type))?f:await compress(f); const id=uid(); await DB.put('photos',b,id); arr.push(id); ok.push(f); }
+    catch(e){ toast('Une photo n’a pas pu être lue'); }
+  }
+  busy(false);
+  if(ok.length){ saveSoon(true); renderCurrent(); updBadges(); queueShare(ok); }
+}
+/* Safari n'autorise le partage que sur un vrai appui : on propose donc un bouton */
+function shareEnabled(){ try{ return localStorage.getItem('mts_sharebar')!=='0'; }catch(e){ return true; } }
+function queueShare(files){
+  if(!shareEnabled()||!navigator.share||!navigator.canShare) return;
+  try{ if(!navigator.canShare({files})) return; }catch(e){ return; }
+  pendingShare=pendingShare.concat(files);
+  $('#shareTxt').textContent='📥 '+pendingShare.length+' photo'+(pendingShare.length>1?'s':'')+' à mettre dans Photos';
+  $('#shareBar').classList.add('on');
+}
+async function gc(){
+  try{
+    const keys=await DB.keys('photos');
+    const arch=await DB.all('arch');
+    const keep=photoIds(D);
+    arch.forEach(a=>photoIds(normalize(a)).forEach(i=>keep.add(i)));
+    for(const k of keys) if(!keep.has(k)){ await DB.del('photos',k); if(urlCache[k]){ URL.revokeObjectURL(urlCache[k]); delete urlCache[k]; } }
+  }catch(e){}
+}
+
+/* =====================================================================
+   VUES : Client · Pièces · Contrôle
+   ===================================================================== */
+const CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+
+function fIn(k,label,type,o){
+  o=o||{};
+  return '<div class="f"><label>'+label+'</label><input class="in" data-k="'+k+'" type="'+(type||'text')+'" value="'+esc(getPath(D,k))+'"'+
+    (o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.im?' inputmode="'+o.im+'"':'')+(o.ac?' autocomplete="'+o.ac+'"':'')+
+    (o.cap?' autocapitalize="'+o.cap+'"':'')+(o.nospell?' autocorrect="off" spellcheck="false"':'')+'></div>';
+}
+function chipsOne(k,opts){
+  const cur=getPath(D,k); const all=(cur&&!opts.includes(cur))?opts.concat([cur]):opts;
+  return '<div class="chips">'+all.map(o=>'<button class="chip'+(cur===o?' on':'')+'" data-act="one" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>';
+}
+function chipsMulti(k,opts){
+  const cur=getPath(D,k)||[]; const all=opts.concat(cur.filter(x=>!opts.includes(x)));
+  return '<div class="chips">'+all.map(o=>'<button class="chip'+(cur.includes(o)?' on':'')+'" data-act="multi" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>';
+}
+function seg(k,opts){
+  const cur=getPath(D,k);
+  return '<div class="seg">'+opts.map(o=>'<button data-act="one" data-k="'+k+'" data-v="'+esc(o[0])+'" data-t="'+o[1]+'" class="'+(cur===o[0]?'on':'')+'">'+esc(o[0])+'</button>').join('')+'</div>';
+}
+function photoGrid(k){
+  const ids=getPath(D,k)||[];
+  return '<div class="ph">'+ids.map(id=>'<button class="t" data-act="lb" data-k="'+k+'" data-id="'+id+'"><img data-pid="'+id+'" alt=""></button>').join('')+
+    '<button class="add" data-act="pick" data-k="'+k+'">'+CAM+'<span>Photo</span></button></div>';
+}
+
+/* ---------- 1. CLIENT ---------- */
+function vClient(){
+  const c=D.client;
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Client</h2>'+
+    fIn('client.nom','Nom du client *','text',{ph:'Dupont Jean',ac:'name',cap:'words'})+
+    fIn('client.tel','Téléphone *','tel',{ph:'06 12 34 56 78',ac:'tel',im:'tel'})+
+    fIn('client.adresse','Adresse du chantier *','text',{ph:'12 rue de Paris, 92150 Suresnes',ac:'street-address'})+
+    fIn('client.email','Email','email',{ph:'client@email.fr',ac:'email',nospell:1,cap:'none'})+
+    fIn('client.date','Date de la visite','date')+
+  '</div>'+
+  '<div class="card"><h2>Projet</h2>'+
+    '<div class="f"><label>Type de travaux</label>'+chipsMulti('client.projets',PROJETS)+'</div>'+
+    '<div class="f"><label>Délai souhaité</label>'+chipsOne('client.delai',DELAIS)+'</div>'+
+    fIn('client.budget','Budget du client (€)','text',{ph:'ex. 15000',im:'numeric'})+
+  '</div>'+
+  '<div class="card"><h2>Le bien</h2>'+
+    '<div class="f">'+chipsOne('client.type',TYPES)+'</div>'+
+    '<div class="row row2">'+fIn('client.etage','Étage','text',{ph:'3'})+fIn('client.surface','Surface (m²)','text',{im:'decimal',ph:'65'})+'</div>'+
+  '</div>'+
+  '<div class="card"><h2>Photos du bien</h2><p class="hint" style="margin:0 0 10px">Façade, entrée, compteurs, parties communes…</p>'+photoGrid('photos')+'</div>'+
+  '<div class="spacer"></div></div>';
+}
+
+/* ---------- 2. PIÈCES ---------- */
+function calcTxt(p){
+  const s=surface(p); if(!(s>0)) return '';
+  const m=murs(p);
+  return 'Sol : '+fmt(s)+' m²'+(m>0?'   ·   Murs ≈ '+fmt(m)+' m²':'');
+}
+function roomMeta(p){
+  const s=surface(p), bits=[];
+  bits.push(s>0?fmt(s)+' m²':'surface ?');
+  bits.push(p.photos.length+' photo'+(p.photos.length>1?'s':''));
+  if(p.travaux.length) bits.push(p.travaux.length+' travaux');
+  return bits.join(' · ');
+}
+let openTrades=new Set();
+function qLabel(p,v){
+  const it=ITEM[v], q=(p.qte||{})[v], lab=v.indexOf(' : ')>0?v.slice(v.indexOf(' : ')+3):v;
+  if(!it||!it.u||!q) return lab;
+  return lab+(it.u==='u'?' ×'+q:' · '+q+' '+it.u);
+}
+function itemsFor(t){ const x=TRADES.find(a=>a[0]===t); return x?x[1]:[]; }
+function detTxt(p,v){
+  const d=(p.det||{})[v]; if(!d) return ''; const a=[];
+  (OPTS[v]||[]).forEach(([g,os,k])=>{ if(d[g]) a.push(k==='t'?g.replace(/ \(.*\)$/,'')+' '+d[g]+(/\(cm\)/.test(g)?' cm':/\(mm\)/.test(g)?' mm':''):d[g]); }); if(d._n) a.push(d._n); return a.join(', ');
+}
+function tradesHTML(p){
+  const k='pieces.'+p.id+'.travaux', cur=p.travaux||[];
+  const known=new Set(); let h='<div class="trades">';
+  const cat=roomCat(p.nom), all=showAllTrades.has(p.id); let hidden=0;
+  tradesFor(p.nom).forEach(([t,items0])=>{
+    items0.forEach(([l])=>known.add(t+' : '+l));
+    if(!tradeShown(t,items0,cat,all,cur)){ hidden++; return; }
+    const items=items0.filter(([l])=>itemShown(t,l,cat,all)||cur.includes(t+' : '+l));
+    const selv=items.map(([l])=>t+' : '+l).filter(v=>cur.includes(v));
+    const key=p.id+'|'+t, open=openTrades.has(key);
+    h+='<div class="trade'+(open?' open':'')+(selv.length?' has':'')+'"><button class="trade-h" data-act="trade" data-key="'+esc(key)+'"><span>'+esc(t)+'</span>'+(selv.length?'<i class="cnt">'+selv.length+'</i>':'')+CHEV+'</button>';
+    if(open){
+      h+='<div class="trade-b"><div class="chips">'+items.map(([l])=>{ const v=t+' : '+l; return '<button class="chip'+(cur.includes(v)?' on':'')+'" data-act="multi" data-k="'+k+'" data-v="'+esc(v)+'">'+esc(l)+'</button>'; }).join('')+'</div>'+
+        selv.filter(v=>ITEM[v].u||OPTS[v]).map(v=>{
+          const u=ITEM[v].u, q=(p.qte||{})[v]||'', lab=v.slice(v.indexOf(' : ')+3), dt=(p.det||{})[v]||{};
+          let x='<div class="det"><div class="dh"><span class="ql">'+esc(lab)+'</span>'+
+            (u==='u'?'<button class="qb" data-act="qdec" data-room="'+p.id+'" data-v="'+esc(v)+'">−</button><b class="qn">'+esc(q||'1')+'</b><button class="qb" data-act="qinc" data-room="'+p.id+'" data-v="'+esc(v)+'">+</button>'
+                    :u?'<input class="in qi" inputmode="decimal" data-room="'+p.id+'" data-qv="'+esc(v)+'" value="'+esc(q)+'" placeholder="0"><span class="qu">'+u+'</span>':'')+'</div>';
+          (OPTS[v]||[]).forEach(([g,os,k])=>{
+            if(k==='t'){ x+='<div class="dg dgt"><label>'+esc(g)+'</label><input class="in dgi" data-room="'+p.id+'" data-dg="'+esc(v)+'" data-g="'+esc(g)+'" value="'+esc(dt[g]||'')+'" placeholder="—"></div>'; return; }
+            const sel=k==='m'?String(dt[g]||'').split(' + '):[dt[g]];
+            x+='<div class="dg"><label>'+esc(g)+(k==='m'?' <i>(plusieurs)</i>':'')+'</label><div class="chips sm">'+os.map(o=>'<button class="chip'+(sel.includes(o)?' on':'')+'" data-act="detOpt" data-room="'+p.id+'" data-v="'+esc(v)+'" data-g="'+esc(g)+'" data-o="'+esc(o)+'"'+(k==='m'?' data-m="1"':'')+'>'+esc(o)+'</button>').join('')+'</div></div>';
+          });
+          if(OPTS[v]) x+='<input class="in dn" placeholder="Autre précision (dimensions exactes, marque…)" data-room="'+p.id+'" data-dv="'+esc(v)+'" value="'+esc(dt._n||'')+'">';
+          return x+'</div>'; }).join('')+
+        '</div>';
+    }
+    h+='</div>';
+  });
+  if(cat!=='any'&&(hidden||all)) h+='<button class="trade-more" data-act="tradesAll" data-room="'+p.id+'">'+(all?'Masquer les métiers inutiles':'＋ Tous les métiers')+'</button>';
+  const other=cur.filter(x=>!known.has(x));
+  if(other.length) h+='<div class="trade open has"><div class="trade-h"><span>Autres</span><i class="cnt">'+other.length+'</i></div><div class="trade-b"><div class="chips">'+other.map(o=>'<button class="chip on" data-act="multi" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div></div>';
+  return h+'</div>';
+}
+function roomHTML(p){
+  const open=openRoom===p.id;
+  const hasLl=num(p.L)>0&&num(p.l)>0;
+  const k='pieces.'+p.id+'.';
+  let h='<div class="room'+(open?' open':'')+'">'+
+    '<button class="room-h" data-act="room" data-id="'+p.id+'"><div class="ti"><b data-ti="'+p.id+'">'+esc(p.nom||'Pièce')+'</b><small data-meta="'+p.id+'">'+esc(roomMeta(p))+'</small></div>'+CHEV+'</button>';
+  if(open){
+    h+='<div class="room-b">'+
+    '<div class="f"><label>Nom de la pièce</label><input class="in" data-k="'+k+'nom" value="'+esc(p.nom)+'"></div>'+
+    '<div class="f'+(hasLl?' has-ll':'')+'" data-llwrap="'+p.id+'"><label>Dimensions (en mètres)</label>'+
+      '<div class="row row3">'+
+        '<input class="in" inputmode="decimal" placeholder="Longueur" data-k="'+k+'L" value="'+esc(p.L)+'">'+
+        '<input class="in" inputmode="decimal" placeholder="Largeur" data-k="'+k+'l" value="'+esc(p.l)+'">'+
+        '<input class="in" inputmode="decimal" placeholder="Haut. 2,5" data-k="'+k+'H" value="'+esc(p.H)+'">'+
+      '</div>'+
+      '<div class="m2d" style="margin-top:10px"><input class="in" inputmode="decimal" placeholder="ou surface directe (m²)" data-k="'+k+'m2" value="'+esc(p.m2)+'"></div>'+
+      '<div class="calc" data-calc="'+p.id+'">'+esc(calcTxt(p))+'</div>'+
+    '</div>'+
+    '<div class="f"><label>État actuel</label>'+seg(k+'etat',[['Bon','ok'],['Moyen','mid'],['À refaire','bad']])+'</div>'+
+    '<div class="f"><label>Travaux à prévoir</label><div data-tags="'+p.id+'">'+tradesHTML(p)+'</div></div>'+
+    '<div class="f"><label>Note</label><textarea class="in" data-k="'+k+'note">'+esc(p.note)+'</textarea></div>'+
+    '<div class="f"><label>Photos</label>'+photoGrid(k+'photos')+'</div>'+
+    '<div class="f"><button class="btn dng" data-act="delRoom" data-id="'+p.id+'">Supprimer cette pièce</button></div>'+
+    '</div>';
+  }
+  return h+'</div>';
+}
+function vPieces(){
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Ajouter une pièce</h2><div class="chips">'+
+    ROOMS.map(r=>'<button class="chip'+(r==='Autre pièce'?' add':'')+'" data-act="addroom" data-v="'+esc(r)+'">'+(r==='Autre pièce'?'＋ ':'')+esc(r)+'</button>').join('')+
+  '</div></div>'+
+  (D.pieces.length?D.pieces.map(roomHTML).join(''):'<div class="empty">Aucune pièce pour l’instant.<br>Touche une pièce ci-dessus au fil de la visite.</div>')+
+  '<div class="spacer"></div></div>';
+}
+
+function techCardHTML(){
+  return '<div class="card"><h2>État des installations</h2>'+
+  TECH.map(([k,l])=>
+    '<div class="f" style="margin-bottom:20px"><label style="color:var(--ink);font-size:17px">'+l+'</label>'+
+    seg('tech.'+k+'.etat',[['Neuf','ok'],['Bon','ok'],['Moyen','mid'],['À refaire','bad']])+
+    (k==='chauf'?'<div style="margin-top:10px">'+chipsOne('tech.chauf.type',CHAUF)+'</div>':'')+
+    '<textarea class="in" style="margin-top:10px;min-height:64px" data-k="tech.'+k+'.note" >'+esc(D.tech[k].note)+'</textarea>'+
+    '<div style="margin-top:10px">'+photoGrid('tech.'+k+'.photos')+'</div></div>').join('')+
+  '</div>';
+}
+/* ---------- 4. CONTRÔLE ---------- */
+function vControle(){
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Constats</h2>'+chipsMulti('verifs',VERIFS)+'</div>'+
+  '<div class="card"><h2>Contraintes du chantier</h2>'+chipsMulti('contraintes',CONTR)+'</div>'+
+  '<div class="card"><h2>Notes générales</h2><textarea class="in" style="min-height:140px" data-k="notes">'+esc(D.notes)+'</textarea></div>'+
+  '<div class="spacer"></div></div>';
+}
+
+const VIEWS={client:vClient,pieces:vPieces,travaux:()=>vTravaux(),controle:vControle};
+function renderTab(t,keep){
+  const el=$('#v-'+t); if(!el||!VIEWS[t]) return;
+  const st=keep?el.scrollTop:0;
+  el.innerHTML=VIEWS[t](); el.scrollTop=st; hydrate(el);
+}
+function renderCurrent(){ if(VIEWS[tab]) renderTab(tab,true); }
+function renderAll(){ Object.keys(VIEWS).forEach(t=>{ if(t!=='recap'&&t!=='archives') renderTab(t); }); }
+
+function showTab(t){
+  if(tab==='plan'&&t!=='plan') planSnapshot();
+  tab=t;
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
+  $$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='plan'){
+    requestAnimationFrame(()=>{ const w=planWin(); const ok=w&&['afficher','ecrire','vider','images','lire'].every(f=>typeof w.MTSPlan[f]==='function');
+      const miss=$('#planMissing');
+      if(ok){ $('#planFrame').style.display=''; miss.style.display='none'; const aff=()=>{ if(tab!=='plan') return; try{ const w2=planWin(); w2&&w2.MTSPlan.afficher(); }catch(e){} }; aff(); setTimeout(aff,150); setTimeout(aff,500); setTimeout(aff,1200); }
+      else { $('#planFrame').style.display='none'; miss.style.display='block';
+        miss.innerHTML=w?'Le fichier <b>plan-2d-mts.html</b> sur ton site est une <b>ancienne version</b>.<br>Remplace-le par le nouveau (les deux fichiers ensemble), puis recharge avec <b>?11</b> à la fin de l’adresse.':'Le module de plan est introuvable.<br>Vérifie que <b>plan-2d-mts.html</b> est bien à côté de index.html.'; } });
+  } else { renderTab(t); if(t==='archives') fillArchives(); }
+}
+
+/* ---------- pastilles des onglets ---------- */
+function setDot(id,txt,cls){ const e=$('#dot-'+id); if(txt===null){ e.hidden=true; return; } e.hidden=false; e.textContent=txt; e.className='dot '+(cls||''); }
+function updBadges(){
+  const c=D.client, filled=[c.nom,c.tel,c.adresse].filter(x=>x.trim()).length;
+  setDot('client',filled===3?'✓':(filled>0?'!':null),filled===3?'ok':'warn');
+  setDot('pieces',D.pieces.length?String(D.pieces.length):null,'');
+  setDot('travaux',Object.values(D.lots||{}).filter(x=>x&&x.on).length||null,'');
+  setDot('plan',planCount(D.plan)?'✓':null,'ok');
+  let n=D.verifs.length+D.contraintes.length;
+  setDot('controle',n?String(n):null,'');
+}
+
+/* ---------- ce qu'il ne faut pas oublier ---------- */
+function manques(d){
+  const out=[], c=d.client;
+  if(!c.nom.trim()) out.push({req:1,tab:'client',txt:'Nom du client'});
+  if(!c.tel.trim()) out.push({req:1,tab:'client',txt:'Téléphone'});
+  if(!c.adresse.trim()) out.push({req:1,tab:'client',txt:'Adresse du chantier'});
+  if(!d.pieces.length) return out; /* aucune pièce : on ne réclame que l’identité du client */
+  d.pieces.forEach(p=>{
+    if(!(surface(p)>0)) out.push({tab:'pieces',room:p.id,txt:p.nom+' : surface'});
+    if(!p.photos.length) out.push({tab:'pieces',room:p.id,txt:p.nom+' : aucune photo'});
+    if(!p.travaux.length&&!p.note.trim()) out.push({tab:'pieces',room:p.id,txt:p.nom+' : travaux à prévoir'});
+  });
+  if(!planCount(d.plan)) out.push({tab:'plan',txt:'Plan non dessiné'});
+  return out;
+}
+
+/* =====================================================================
+   5. TRAVAUX GLOBAUX : calculateurs par lot (base de chiffrage)
+   ===================================================================== */
+function lotSel(st){ const ids=(st&&st.rooms)||[]; return ids.filter(id=>D.pieces.some(p=>p.id===id)); }
+function lotCtx(sel){
+  const rooms=(sel&&sel.length)?D.pieces.filter(p=>sel.includes(p.id)):D.pieces; let sol=0, sdb=0, prises=0;
+  rooms.forEach(p=>{
+    const s=surface(p); if(s>0) sol+=s;
+    const n=String(p.nom).toLowerCase();
+    if(/salle de bain|sdb|salle d.eau|douche/.test(n)&&num(p.L)>0&&num(p.l)>0) sdb+=2*(num(p.L)+num(p.l));
+    prises+=/cuisine/.test(n)?6:/s[ée]jour|salon/.test(n)?5:/chambre|bureau/.test(n)?3:/salle/.test(n)?2:/wc|toilette|entr|couloir|dégag/.test(n)?1:2;
+  });
+  if(!(sol>0)&&!(sel&&sel.length)&&num(D.client.surface)>0) sol=num(D.client.surface);
+  return {np:rooms.length, sol:sol, sdb:sdb, prises:prises};
+}
+const R2=x=>Math.round(x*100)/100;
+const YN=['Oui','Non'];
+const H=l=>({k:'_h_'+l,l:l,t:'h',def:()=>''});
+const S=(k,l,hint)=>({k:k,l:l,t:'step',def:()=>0,hint:hint});
+const N=(k,l,u,d,hint)=>({k:k,l:l,u:u,def:typeof d==='function'?d:(()=>d===undefined?0:d),hint:hint});
+const C=(k,l,opts,d)=>({k:k,l:l,t:'chips',opts:opts,def:()=>d||''});
+const FOURN=['Client','MTS'];
+const LOTS=[
+ {id:'peinture',titre:'Peinture appartement',ico:'🎨',champs:[
+   H('Surfaces'),
+   N('np','Nombre de pièces','',c=>c.np||''),
+   N('sol','Surface au sol','m²',c=>c.sol>0?R2(c.sol):''),
+   N('coef','Coefficient murs (sol × coef)','',2.7,'2,5 plafond bas · 2,7 standard · 3 plafond haut / beaucoup de cloisons'),
+   N('ouv','Déduction portes / fenêtres','%',10),
+   H('Support & état'),
+   C('sup','Support des murs',['Placo neuf','Enduit existant sain','Plâtre ancien','Papier peint','Toile de verre','Béton brut','Ancienne glycéro','Crépi']),
+   C('etat','État général',['Bon','Moyen (fissures, trous)','Mauvais (cloques, humidité)']),
+   N('dpp','Dépose papier peint / toile','m²',0),
+   C('prep','Préparation',['Aucune','Légère (rebouchage)','Lourde (enduit complet)'],'Légère (rebouchage)'),
+   Object.assign(C('lt','Type de traitement lourd',['Ratissage complet','Enduit de lissage','Trame de rénovation (toile) + enduit','Enduit pelliculaire','Rebouchage + ponçage']),{show:v=>v.prep==='Lourde (enduit complet)'}),
+   Object.assign(N('lis','Surface à ratisser / enduire','m²',0),{show:v=>v.prep==='Lourde (enduit complet)'}),
+   Object.assign(C('lp','Nombre de passes',['1 passe','2 passes','3 passes']),{show:v=>v.prep==='Lourde (enduit complet)'}),
+   Object.assign(N('trm','Trame / toile de rénovation à poser','m²',0),{show:v=>v.prep==='Lourde (enduit complet)'}),
+   C('fis','Fissures à réparer',['Non','Oui']),
+   Object.assign(C('fist','Type de fissures',['Microfissures (rebouchage)','Fissures ouvertes (ouverture + bande + enduit)','Fissures évolutives / traversantes','Bande armée / fibre de verre']),{show:v=>v.fis==='Oui'}),
+   Object.assign(N('fism','Surface à réparer','m²',0),{show:v=>v.fis==='Oui'}),
+   Object.assign(N('fisl','Longueur de fissures','ml',0),{show:v=>v.fis==='Oui'}),
+   C('ssc','Sous-couche / impression',['Oui','Non'],'Oui'),
+   H('Finition'),
+   C('plaf','Plafonds à peindre',YN,'Oui'),
+   C('fin','Finition murs',['Mat','Velours','Satin','Glycéro','Spéciale pièce humide']),
+   C('tein','Teintes',['Blanc','1 couleur','Plusieurs couleurs','Teinte foncée (sous-couche teintée)']),
+   C('couches','Couches',['1','2','3'],'2'),
+   C('acc','Accès en hauteur',['Escabeau','Échafaudage roulant','Nacelle']),
+   C('prot','Protection du mobilier',['Légère','Totale','Pièces vides']),
+   H('Boiseries & accessoires'),
+   S('portes','Portes (2 faces + chambranle)'),
+   N('plin','Plinthes','ml',0),
+   S('fen','Fenêtres / huisseries'),
+   S('rad','Radiateurs'),
+   S('vol','Volets / persiennes'),
+   N('esc','Escalier / rampe','ml',0)],
+  calc:v=>{ const lourd=v.prep==='Lourde (enduit complet)', brut=v.sol*v.coef, net=brut*(1-v.ouv/100), pl=v.plaf==='Oui'?v.sol:0, tot=net+pl, n=Math.max(1,+v.couches||2);
+    return [['Murs bruts',brut,'m²'],['Murs nets (ouvertures déduites)',net,'m²'],['Plafonds',pl,'m²'],['TOTAL à peindre',tot,'m²',1],['Surface appliquée ('+n+' couche'+(n>1?'s':'')+')',tot*n,'m²'],
+      ['Peinture ≈ (10 m²/L)',Math.ceil(tot*n/10),'L'],['Sous-couche ≈ (10 m²/L)',v.ssc==='Oui'?Math.ceil(tot/10):0,'L'],
+      ['Support',v.sup,''],['État',v.etat,''],['Préparation',v.prep,''],['Dépose papier peint / toile',v.dpp,'m²'],
+      ['Traitement lourd',lourd?v.lt:'',''],['Surface à ratisser / enduire',lourd?v.lis:0,'m²'],['Passes',lourd?v.lp:'',''],['Trame / toile de rénovation',lourd?v.trm:0,'m²'],
+      ['Fissures à réparer',v.fis==='Oui'?(v.fist||'à préciser'):'',''],['Surface fissurée à réparer',v.fis==='Oui'?v.fism:0,'m²'],['Longueur de fissures',v.fis==='Oui'?v.fisl:0,'ml'],
+      ['Finition',v.fin,''],['Teintes',v.tein,''],['Accès hauteur',v.acc,''],['Protection',v.prot,''],
+      ['Portes',v.portes,'u'],['Plinthes',v.plin,'ml'],['Fenêtres / huisseries',v.fen,'u'],['Radiateurs',v.rad,'u'],['Volets',v.vol,'u'],['Escalier / rampe',v.esc,'ml']]; }},
+ {id:'sol',titre:'Revêtement de sol',ico:'🧱',champs:[
+   H('Surfaces'),
+   N('sol','Surface au sol','m²',c=>c.sol>0?R2(c.sol):''),
+   N('pertes','Pertes / chutes','%',10,'10 % pose droite · 15 % diagonale · 20 % chevrons / point de Hongrie'),
+   H('Revêtement'),
+   C('type','Revêtement',['Carrelage','Carrelage grand format','Parquet massif','Parquet contrecollé','Stratifié','Vinyle clipsable','Vinyle collé','Moquette','Béton ciré','Résine','Tomettes / carreaux ciment','Pierre naturelle']),
+   C('pose','Mode de pose',['Droite','Diagonale','Décalée (briques)','Chevrons / Hongrie','Flottante','Collée','Clouée']),
+   C('fmt','Format',['30×30','45×45','60×60','60×120','80×80','120×120','Lames','Dalles']),
+   C('jt','Joints',['2 mm','3 mm','5 mm','Époxy','Sans (clic)']),
+   C('four','Fourniture',FOURN),
+   H('Support & préparation'),
+   C('supp','Support existant',['Chape béton','Dalle brute','Plancher bois','Ancien carrelage','Parquet ancien','Lino / PVC','Moquette']),
+   C('depose','Dépose de l’existant',['Non','Carrelage','Parquet','Moquette / lino','Chape à piquer']),
+   C('niv','Planéité',['Plan','Faux-niveau léger (ragréage)','Gros rattrapage (chape)']),
+   N('ragr','Ragréage','m²',0),
+   C('rag_e','Épaisseur ragréage',['< 3 mm','3 à 5 mm','> 5 mm (autolissant)']),
+   N('etn','Étanchéité sous carrelage (SPEC, pièces humides)','m²',0),
+   C('phon','Sous-couche phonique',['Non','Oui (copropriété)','Oui (parquet flottant)']),
+   H('Finitions'),
+   N('pl','Plinthes (ml par m² de sol)','',1,'≈ 1 ml par m² dans un appartement standard'),
+   C('plh','Plinthes',['MDF 7 cm','MDF 10 cm','MDF 12 cm','Carrelage','Bois massif']),
+   S('seu','Barres de seuil'),
+   S('nez','Nez de marche'),
+   C('fin','Finition',['Brut','Vitrification','Huilé','Prévernis'])],
+  calc:v=>{ const p=v.sol*(1+v.pertes/100); return [['Surface de sol',v.sol,'m²'],['À fournir (pertes incluses)',p,'m²',1],['Revêtement',v.type,''],['Pose',v.pose,''],['Format',v.fmt,''],['Joints',v.jt,''],['Fourniture',v.four,''],
+   ['Colle ≈ (5 kg/m²)',/Carrelage|Pierre|Tomettes/.test(v.type)?Math.ceil(v.sol*5):0,'kg'],['Joints ≈ (0,5 kg/m²)',/Carrelage|Pierre|Tomettes/.test(v.type)?Math.ceil(v.sol*.5):0,'kg'],
+   ['Support',v.supp,''],['Dépose',v.depose,''],['Planéité',v.niv,''],['Ragréage',v.ragr,'m²'],['Épaisseur ragréage',v.ragr>0?v.rag_e:'',''],['Étanchéité SPEC',v.etn,'m²'],['Sous-couche phonique',v.phon,''],
+   ['Plinthes',v.sol*v.pl,'ml'],['Type de plinthes',v.plh,''],['Barres de seuil',v.seu,'u'],['Nez de marche',v.nez,'u'],['Finition',v.fin,'']]; }},
+ {id:'faience',titre:'Faïence salle de bain / WC',ico:'🛁',champs:[
+   H('Murs'),
+   N('per','Périmètre des murs à carreler','ml',c=>c.sdb>0?R2(c.sdb):'','Pré-rempli depuis tes salles de bain (L + l)'),
+   N('h','Hauteur de faïence','m',2.2,'2,2 m = hauteur de porte · 2,5 = sol-plafond · 1,2 = mi-hauteur'),
+   N('ouv','À déduire (porte, fenêtre, baignoire…)','m²',2),
+   H('Carreau'),
+   C('fmt','Format',['10×10','20×20','30×60','60×60','Métro 7,5×15','Zellige','Grand format 60×120']),
+   C('pose','Pose',['Droite','Décalée','Chevrons','Diagonale']),
+   C('jt','Joints',['Ciment 2 mm','Ciment 3 mm','Époxy','Joint large']),
+   C('four','Fourniture',FOURN),
+   H('Douche / baignoire'),
+   N('dch','Douche à carreler (murs + sol)','m²',0),
+   C('etn','Étanchéité douche',['Natte (Schlüter / Wedi)','Résine SPEC','Aucune']),
+   S('nic','Niches carrelées'),
+   N('mos','Mosaïque / décor','m²',0),
+   S('tab','Tablier de baignoire carrelé'),
+   S('ban','Banquette de douche carrelée'),
+   H('Finitions & cuisine'),
+   N('prof','Profilés / cornières','ml',0),
+   N('sil','Joints silicone sanitaire','ml',0),
+   N('cre','Crédence cuisine (longueur)','ml',0),
+   N('crh','Hauteur crédence','m',0.6),
+   N('dep','Dépose de faïence existante','m²',0)],
+  calc:v=>{ const net=Math.max(0,v.per*v.h-v.ouv), cre=v.cre*v.crh; return [['Murs',v.per*v.h,'m²'],['À carreler (net)',net,'m²',1],['Avec 10 % de chutes',net*1.1,'m²'],['Format',v.fmt,''],['Pose',v.pose,''],['Joints',v.jt,''],['Fourniture',v.four,''],
+   ['Douche (murs + sol)',v.dch,'m²'],['Étanchéité douche',v.dch>0?v.etn:'',''],['Niches',v.nic,'u'],['Mosaïque / décor',v.mos,'m²'],['Tablier baignoire',v.tab,'u'],['Banquette douche',v.ban,'u'],
+   ['Profilés',v.prof,'ml'],['Silicone sanitaire',v.sil,'ml'],['Crédence cuisine',cre,'m²'],['Dépose faïence',v.dep,'m²'],['Colle ≈ (5 kg/m²)',Math.ceil((net+v.dch+cre+v.mos)*5),'kg']]; }},
+ {id:'elec',titre:'Électricité',ico:'⚡',champs:[
+   H('Appareillage'),
+   S('ps','Prise simple',c=>'Estimation d’après tes pièces : ≈ '+(c.prises||0)+' prises (indicatif)'),
+   S('pd','Prise double'),
+   S('pt','Prise triple'),
+   S('pcu','Prises plan de travail cuisine (mini 6 dont 4 au-dessus)'),
+   S('rj','Prise RJ45'),
+   S('tv','Prise TV / antenne'),
+   S('usb','Prise USB / USB-C'),
+   S('inter','Interrupteur simple / va-et-vient',c=>'≈ '+(c.np||0)),
+   S('var','Variateur'),
+   S('det','Détecteur de présence'),
+   H('Éclairage'),
+   S('lum','Point lumineux (DCL)'),
+   S('spot','Spot encastré'),
+   S('app','Applique'),
+   N('led','Bandeau LED / gorge','ml',0),
+   C('ip','Salle de bain : volumes',['Respectés (IP adaptés)','À vérifier','Non applicable']),
+   H('Circuits spécialisés'),
+   S('ded','Circuit dédié (four, plaque, LL, LV, SL)','NF C 15-100 : un circuit par appareil'),
+   S('c32','Plaque de cuisson 32 A'),
+   S('ce','Alimentation chauffe-eau'),
+   S('vmc','VMC / extracteur (alim.)'),
+   S('hot','Hotte (alim.)'),
+   S('vr','Volets roulants électriques'),
+   S('rad','Radiateurs électriques (alim.)'),
+   S('sec','Sèche-serviettes (alim.)'),
+   S('clim','Climatisation (alim.)'),
+   S('ve','Borne de recharge VE'),
+   H('Tableau & sécurité'),
+   C('tab','Tableau électrique',['À remplacer','À compléter','Conforme']),
+   C('rg','Rangées du tableau',['2','3','4']),
+   S('dif','Interrupteurs différentiels 30 mA'),
+   C('par','Parafoudre',['Non','Oui']),
+   C('ter','Terre / liaison équipotentielle',['Conforme','À refaire','À créer']),
+   S('daaf','Détecteurs de fumée (DAAF)','1 minimum par logement, obligatoire'),
+   S('int','Interphone / visiophone'),
+   H('Alimentation & conformité'),
+   C('norm','Mise aux normes NF C 15-100',['Totale','Partielle','Aucune']),
+   C('cons','Consuel',['Non','Oui (obligatoire si installation neuve)']),
+   C('abo','Puissance abonnement',['6 kVA','9 kVA','12 kVA','Triphasé']),
+   C('chem','Passage des câbles',['Saignées + encastré','Goulottes','Plinthes / moulures','Plafond (combles)']),
+   N('sai','Saignées','ml',0),
+   N('gou','Goulottes / gaines','ml',0)],
+  calc:v=>[['Prise simple',v.ps,'u'],['Prise double',v.pd,'u'],['Prise triple',v.pt,'u'],['TOTAL prises (appareillages)',v.ps+v.pd+v.pt+v.pcu,'u',1],['Socles à câbler',v.ps+2*v.pd+3*v.pt+v.pcu,'u'],['Prises plan de travail',v.pcu,'u'],['RJ45',v.rj,'u'],['TV / antenne',v.tv,'u'],['USB',v.usb,'u'],
+   ['Interrupteurs',v.inter,'u'],['Variateurs',v.var,'u'],['Détecteurs de présence',v.det,'u'],['Points lumineux',v.lum,'u'],['Spots',v.spot,'u'],['Appliques',v.app,'u'],['Bandeau LED',v.led,'ml'],['Volumes salle de bain',v.ip,''],
+   ['Circuits dédiés',v.ded,'u'],['Plaque 32 A',v.c32,'u'],['Chauffe-eau',v.ce,'u'],['VMC',v.vmc,'u'],['Hotte',v.hot,'u'],['Volets roulants',v.vr,'u'],['Radiateurs élec.',v.rad,'u'],['Sèche-serviettes',v.sec,'u'],['Clim',v.clim,'u'],['Borne VE',v.ve,'u'],
+   ['Tableau',v.tab,''],['Rangées',v.tab?v.rg:'',''],['Différentiels 30 mA',v.dif,'u'],['Parafoudre',v.par,''],['Terre',v.ter,''],['DAAF',v.daaf,'u'],['Interphone',v.int,'u'],
+   ['Mise aux normes',v.norm,''],['Consuel',v.cons,''],['Abonnement',v.abo,''],['Passage des câbles',v.chem,''],['Saignées',v.sai,'ml'],['Goulottes',v.gou,'ml']]},
+ {id:'demol',titre:'Démolition / évacuation',ico:'🔨',champs:[
+   H('Dépose'),
+   N('sol','Dépose sols','m²',0),
+   C('sols','Nature du sol',['Carrelage','Parquet','Moquette','Lino / PVC','Chape à piquer']),
+   N('faie','Dépose faïence','m²',0),
+   N('rev','Dépose revêtement mural (papier, lambris)','m²',0),
+   N('fpl','Dépose faux plafond','m²',0),
+   N('clo','Cloisons à abattre','ml',0),
+   N('h','Hauteur cloisons','m',2.5),
+   C('clot','Type de cloison',['Placo','Briques','Carreaux de plâtre','Béton']),
+   S('san','Sanitaires à déposer'),
+   S('men','Menuiseries à déposer'),
+   S('rad','Radiateurs à déposer'),
+   S('cui','Cuisine à déposer'),
+   N('ins','Dépose isolation','m²',0),
+   H('Évacuation'),
+   C('benne','Évacuation',['Sacs','Benne 3 m³','Benne 8 m³','Camion']),
+   C('acc','Accès chantier',['RDC','Ascenseur','Escaliers sans ascenseur','Étage élevé']),
+   C('diag','Diagnostic amiante / plomb',['Non fourni','Fourni (négatif)','À faire'])],
+  calc:v=>[['Dépose sols',v.sol,'m²'],['Nature du sol',v.sol>0?v.sols:'',''],['Dépose faïence',v.faie,'m²'],['Dépose revêtement mural',v.rev,'m²'],['Dépose faux plafond',v.fpl,'m²'],['Cloisons',v.clo*v.h,'m²'],['Type de cloison',v.clo>0?v.clot:'',''],
+   ['Sanitaires',v.san,'u'],['Menuiseries',v.men,'u'],['Radiateurs',v.rad,'u'],['Cuisine',v.cui,'u'],['Isolation déposée',v.ins,'m²'],['Évacuation',v.benne,''],['Accès',v.acc,''],['Diagnostic amiante / plomb',v.diag,'']]}
+ ,{id:'plomberie',titre:'Plomberie',ico:'🚿',champs:[
+   H('Réseaux'),
+   C('alim','Alimentation',['PER','Multicouche','Cuivre']),
+   N('per','Alimentations à refaire','ml',0),
+   C('dia','Diamètre alim.',['12','14','16','20']),
+   N('pvc','Évacuations PVC à refaire','ml',0),
+   C('dev','Diamètre évacuation',['32','40','50','100']),
+   S('col','Colonne montante / descente à reprendre'),
+   S('nou','Nourrice / collecteur'),
+   S('ra','Robinets d’arrêt'),
+   S('red','Réducteur de pression'),
+   S('com','Compteur d’eau à déplacer'),
+   S('ado','Adoucisseur'),
+   H('Points d’eau & attentes'),
+   S('pe','Point d’eau (alim. + évac.)'),
+   S('ll','Attente lave-linge'),
+   S('lv','Attente lave-vaisselle'),
+   S('evi','Évier cuisine + robinetterie'),
+   C('evt','Évier',['1 bac','1,5 bac','2 bacs','Sous plan']),
+   S('osm','Osmoseur / eau filtrée'),
+   S('rex','Robinet extérieur'),
+   H('Salle de bain'),
+   S('dou','Douche (receveur)'),
+   C('dim','Dimensions receveur',['70×70','80×80','90×90','100×80','120×80','140×90','160×90','À l’italienne']),
+   C('rec','Type receveur',['Extra-plat','Standard','À carreler','Bac à poser']),
+   S('par','Paroi de douche'),
+   C('rob','Robinetterie douche',['Mitigeur','Thermostatique','Encastrée','Colonne']),
+   S('bai','Baignoire'),
+   C('bad','Dimensions baignoire',['150×70','160×70','170×70','170×75','180×80','Îlot']),
+   S('mvs','Meuble vasque simple'),
+   S('mvd','Meuble vasque double'),
+   C('mvl','Largeur meuble',['60','70','80','100','120','140']),
+   C('mvp','Pose meuble',['Suspendu','Sur pieds']),
+   S('mit','Mitigeur'),
+   S('sdb','Sèche-serviettes (raccord)'),
+   S('sif','Siphon de sol / caniveau'),
+   H('WC'),
+   S('wc','WC posé'),
+   S('wcs','WC suspendu (bâti)'),
+   S('wcb','WC broyeur'),
+   S('bid','Bidet'),
+   S('lm','Lave-mains'),
+   H('Eau chaude'),
+   S('ce','Chauffe-eau'),
+   C('lit','Capacité',['30 L','50 L','75 L','100 L','150 L','200 L','250 L','300 L']),
+   C('cet','Type',['Électrique vertical','Électrique horizontal','Thermodynamique','Gaz instantané','Gaz accumulation']),
+   C('cep','Emplacement',['Cuisine','Salle de bain','WC','Cellier','Placard','Combles']),
+   S('gs','Groupe de sécurité'),
+   H('Contrôles'),
+   C('gaz','Gaz : mise en conformité',['Non concerné','Certificat à fournir','À refaire']),
+   C('test','Test d’étanchéité / pression',['Oui','Non'],'Oui'),
+   S('fui','Recherche de fuite / dégorgement')]}
+ ,{id:'platrerie',titre:'Plâtrerie / isolation',ico:'📐',champs:[
+   H('Cloisons'),
+   N('clo','Cloisons (surface)','m²',0),
+   C('cle','Épaisseur',['70 mm','72 mm','98 mm','Cloison alvéolaire 50 mm']),
+   C('clp','Peau',['Simple','Double (2 BA13)']),
+   C('cli','Isolant',['Laine 45 mm','Laine 70 mm','Sans']),
+   C('pl','Type de plaque',['Standard BA13','Hydrofuge (pièce humide)','Phonique','Coupe-feu','Haute dureté']),
+   N('clh','Hauteur cloison','m',2.5),
+   S('por','Huisseries à prévoir (baies dans cloison)'),
+   H('Plafonds'),
+   N('fp','Faux plafond','m²',0),
+   C('fpt','Type',['BA13 sur ossature','Suspendu démontable','Staff','Plafond tendu']),
+   N('hc','Hauteur de retombée','cm',0),
+   N('gl','Gorge lumineuse / joint creux','ml',0),
+   N('cai','Caissons / soffites','ml',0),
+   H('Isolation'),
+   N('dbl','Doublage / isolation murs','m²',0),
+   C('dbt','Type de doublage',['BA13 + polystyrène','Laine de verre + BA13','Laine de roche','Fibre de bois']),
+   C('dbe','Épaisseur',['10 cm','13 cm','16 cm']),
+   N('cmb','Isolation combles','m²',0),
+   C('cmt','Type combles',['Soufflée','Rouleaux','Panneaux']),
+   C('cme','Épaisseur combles (R≥7)',['20 cm','30 cm','40 cm']),
+   N('ipl','Isolation plancher','m²',0),
+   N('iph','Isolation phonique','m²',0),
+   H('Finitions'),
+   N('em','Enduit murs','m²',0),
+   N('ep','Enduit plafond','m²',0),
+   N('trm','Toile / trame de rénovation','m²',0),
+   C('fis','Fissures à réparer',['Non','Oui']),
+   Object.assign(C('fist','Type de fissures',['Microfissures (rebouchage)','Fissures ouvertes (ouverture + bande + enduit)','Fissures évolutives / traversantes','Bande armée / fibre de verre']),{show:v=>v.fis==='Oui'}),
+   Object.assign(N('fism','Surface à réparer','m²',0),{show:v=>v.fis==='Oui'}),
+   Object.assign(N('fisl','Longueur de fissures','ml',0),{show:v=>v.fis==='Oui'}),
+   C('niv','Niveau de finition',['Q2 (peinture standard)','Q3 (lumière rasante)','Q4 (très haute exigence)']),
+   N('cor','Corniche','ml',0),
+   N('cof','Coffrage / habillage','ml',0),
+   S('nic','Niches / étagères placo'),
+   S('tr','Trappes de visite')],
+  calc:v=>{ const nb=(a)=>Math.ceil(a*1.1/3); return [['Cloisons',v.clo,'m²'],['Épaisseur / peau',v.clo>0?v.cle+' · '+(v.clp||''):'',''],['Isolant cloison',v.clo>0?v.cli:'',''],['Type de plaque',v.pl,''],['Plaques BA13 cloisons ≈ (3 m², +10 %)',v.clo>0?nb(v.clo*(v.clp==='Double (2 BA13)'?4:2)):0,'u'],
+   ['Faux plafond',v.fp,'m²'],['Type de plafond',v.fp>0?v.fpt:'',''],['Retombée',v.hc,'cm'],['Gorge lumineuse',v.gl,'ml'],['Caissons / soffites',v.cai,'ml'],
+   ['Doublage murs',v.dbl,'m²'],['Type de doublage',v.dbl>0?v.dbt:'',''],['Épaisseur doublage',v.dbl>0?v.dbe:'',''],['Isolation combles',v.cmb,'m²'],['Type combles',v.cmb>0?v.cmt:'',''],['Épaisseur combles',v.cmb>0?v.cme:'',''],['Isolation plancher',v.ipl,'m²'],['Isolation phonique',v.iph,'m²'],
+   ['Enduit murs',v.em,'m²'],['Enduit plafond',v.ep,'m²'],['Toile / trame de rénovation',v.trm,'m²'],['Fissures',v.fis==='Oui'?(v.fist||'à préciser'):'',''],['Surface fissurée à réparer',v.fis==='Oui'?v.fism:0,'m²'],['Longueur de fissures',v.fis==='Oui'?v.fisl:0,'ml'],['Niveau de finition',(v.em>0||v.ep>0||v.clo>0||v.fp>0)?v.niv:'',''],['Corniche',v.cor,'ml'],['Coffrage',v.cof,'ml'],['Niches placo',v.nic,'u'],['Trappes de visite',v.tr,'u']]; }}
+ ,{id:'menuiserie',titre:'Menuiserie',ico:'🚪',champs:[
+   H('Portes intérieures'),
+   S('pi','Porte intérieure'),
+   C('pil','Largeur',['63 cm','73 cm','83 cm','93 cm']),
+   C('pit','Type',['Alvéolaire','Pleine','Vitrée','Coupe-feu']),
+   C('pio','Ouverture',['Poussant droit','Poussant gauche','Tirant droit','Tirant gauche']),
+   C('pif','Finition',['Prépeinte','Stratifiée','Chêne','Laquée']),
+   C('pib','Fourniture',['Bloc-porte','Huisserie + porte','Porte seule (huisserie conservée)']),
+   S('pc','Porte coulissante en applique'),
+   S('pg','Porte à galandage (châssis)'),
+   C('qui','Quincaillerie',['Poignée standard','Condamnation SDB/WC','Serrure à clé','Design (à préciser)']),
+   H('Entrée & fenêtres'),
+   S('pe','Porte d’entrée'),
+   C('pet','Type porte d’entrée',['Standard','Blindée (A2P)','Isolante']),
+   S('fe','Fenêtre'),
+   S('pf','Porte-fenêtre'),
+   S('bc','Baie coulissante'),
+   S('ft','Fenêtre de toit'),
+   C('mat','Matériau',['PVC','Alu','Bois','Mixte bois-alu']),
+   C('ouv','Ouverture',['1 vantail','2 vantaux','Oscillo-battant','Fixe']),
+   C('vit','Vitrage',['Double','Triple','Phonique','Feuilleté (sécurité)']),
+   C('pos','Pose',['Rénovation (sur dormant)','Dépose totale','En applique']),
+   S('rem','Remplacement de vitrage seul'),
+   H('Fermetures'),
+   S('vr','Volet roulant'),
+   C('vrt','Commande',['Sangle','Manivelle','Électrique filaire','Radio','Solaire']),
+   S('vb','Volet battant'),
+   S('sto','Store'),
+   H('Agencement'),
+   S('pla','Placard / dressing (standard)'),
+   N('pt','Plan de travail','ml',0),
+   N('mc','Meubles cuisine','ml',0),
+   S('esc','Escalier'),
+   N('gc','Garde-corps','ml',0),
+   N('mou','Moulures / plinthes bois','ml',0),
+   S('hab','Habillages / chambranles'),
+   S('tra','Trappes de visite bois')]}
+ ,{id:'chauffage',titre:'Chauffage',ico:'🔥',champs:[
+   H('Production'),
+   C('chd','Chaudière',['Aucune','Gaz condensation','Gaz basse température','Fioul','Électrique']),
+   C('chp','Pose chaudière',['Murale','Au sol']),
+   C('chf','Fonction',['Chauffage seul','Mixte (eau chaude)']),
+   C('chw','Puissance',['24 kW','28 kW','35 kW']),
+   C('pac','Pompe à chaleur',['Non','Air / eau','Air / air','Géothermie']),
+   C('ccp','Conduit de fumée / ventouse',['Existant','À tuber','À créer']),
+   H('Émetteurs'),
+   S('rad','Radiateur eau chaude'),
+   S('rae','Radiateur électrique'),
+   C('rat','Type électrique',['Inertie','Rayonnant','Soufflant','Panneau rayonnant']),
+   S('sec','Sèche-serviettes'),
+   C('sect','Type sèche-serviettes',['Eau chaude','Électrique','Mixte']),
+   N('pch','Plancher chauffant','m²',0),
+   C('pct','Type plancher',['Hydraulique','Électrique']),
+   S('rdes','Radiateurs design / décor'),
+   H('Régulation & entretien'),
+   S('thm','Thermostat / programmation'),
+   S('rt','Robinets thermostatiques'),
+   S('cir','Circulateur'),
+   S('vex','Vase d’expansion'),
+   C('des','Désembouage / purge',['Oui','Non'],'Non'),
+   C('ent','Contrat entretien / mise en service',['Oui','Non'])]}
+ ,{id:'ventil',titre:'Ventilation / climatisation',ico:'💨',champs:[
+   H('VMC'),
+   C('vmc','VMC',['Aucune','Simple flux autoréglable','Hygro A','Hygro B','Double flux']),
+   C('cas','Caisson',['À remplacer','À créer','Conservé']),
+   S('bou','Bouche d’extraction'),
+   S('ent','Entrée d’air (menuiseries)'),
+   N('gai','Gaines / conduits','ml',0),
+   S('exs','Extracteur salle de bain / WC'),
+   S('gri','Grilles de ventilation'),
+   N('hot','Conduit hotte','ml',0),
+   C('hot_t','Hotte',['Recyclage','Évacuation extérieure']),
+   S('det','Détalonnage de porte'),
+   H('Climatisation'),
+   S('spl','Climatisation split (unité int.)'),
+   C('cfg','Configuration',['Mono-split','Bi-split','Tri-split','Gainable']),
+   C('pui','Puissance',['2,5 kW','3,5 kW','5 kW','7 kW']),
+   C('ue','Unité extérieure',['Balcon','Façade','Toit','Sol','Intérieur']),
+   N('liai','Liaisons frigorifiques','ml',0),
+   C('evac','Évacuation condensats',['Gravité','Pompe de relevage'])]}
+ ,{id:'groeuvre',titre:'Gros œuvre',ico:'🏗️',champs:[
+   H('Ouvertures'),
+   S('mp','Ouverture mur porteur (IPN)'),
+   C('lm','Largeur ouverture',['1 m','1,5 m','2 m','2,5 m','3 m']),
+   C('sup','Support',['IPN','Poutre béton','Linteau']),
+   C('et','Étude de structure / bureau d’études',['À faire','Fournie','Non nécessaire']),
+   C('ag','Accord copropriété (AG)',['Non concerné','À obtenir','Obtenu']),
+   S('cb','Création de baie'),
+   S('rb','Rebouchage de baie / porte'),
+   S('lin','Linteaux'),
+   S('perc','Percements (VMC, hotte, clim)'),
+   H('Maçonnerie'),
+   N('cbr','Cloison briques / carreaux','m²',0),
+   N('chp','Chape','m²',0),
+   C('chpe','Épaisseur chape',['4–5 cm','6–8 cm']),
+   N('dal','Dalle béton','m²',0),
+   N('sai','Saignées','ml',0),
+   N('fis','Reprise de fissures','ml',0),
+   N('end','Enduit mur / façade','m²',0),
+   S('scel','Scellements / reprises'),
+   N('mur','Murets / soubassements','ml',0),
+   S('sous','Reprise en sous-œuvre')]}
+ ,{id:'divers',titre:'Divers / logistique',ico:'📋',champs:[
+   H('Chantier'),
+   C('ech','Échafaudage',['Non','R+1','R+2','R+3','R+4 et +']),
+   C('ben','Évacuation gravats',['Sacs','Benne 3 m³','Benne 8 m³','Camion']),
+   C('acc','Accès / étage',['RDC','Ascenseur','Escaliers, sans ascenseur','Étage élevé']),
+   C('sta','Stationnement camion',['Facile','Autorisation mairie nécessaire','Difficile']),
+   C('mon','Monte-matériaux',['Non','Oui']),
+   C('hor','Contraintes horaires copropriété',['Non','Oui']),
+   C('pro','Protection parties communes',YN,'Non'),
+   C('sto','Stockage matériel sur place',['Oui','Non']),
+   C('fl','Eau / électricité disponibles',['Oui','Non']),
+   H('Administratif'),
+   C('dia','Diagnostics (amiante, plomb, élec.)',YN,'Non'),
+   C('aut','Autorisation / déclaration préalable',YN,'Non'),
+   C('syn','Information syndic / copropriété',YN,'Non'),
+   C('dom','Assurance dommage-ouvrage',YN,'Non'),
+   C('the','Étude thermique / DPE',YN,'Non'),
+   H('Suivi'),
+   C('net','Nettoyage fin de chantier',YN,'Non'),
+   C('mae','Maîtrise d’œuvre / suivi',['Non','Oui']),
+   C('plan','Plans / 3D',['Non','Oui']),
+   N('reg','Heures de régie prévues','h',0),
+   N('dep','Durée estimée du chantier','sem',0)]}
+];
+LOTS.push(
+ {id:'surmesure',titre:'Menuiserie sur mesure / Agencement',ico:'🪚',cat:'Menuiserie sur mesure',champs:[]},
+ {id:'metal',titre:'Métallerie / Serrurerie',ico:'🔩',cat:'Métallerie / Serrurerie',champs:[]},
+ {id:'vitrerie',titre:'Vitrerie / Miroiterie',ico:'🪟',cat:'Vitrerie / Miroiterie',champs:[]},
+ {id:'revet',titre:'Revêtements muraux / Déco',ico:'🧵',cat:'Revêtements muraux / Déco',champs:[]},
+ {id:'etanch',titre:'Étanchéité / Humidité',ico:'💧',cat:'Étanchéité / Humidité',champs:[]},
+ {id:'domo',titre:'Domotique / Courants faibles',ico:'📡',cat:'Domotique / Courants faibles',champs:[]},
+ {id:'stores',titre:'Stores / Fermetures',ico:'🌅',cat:'Stores / Fermetures',champs:[]}
+);
+/* ---- lots « liste d’éléments » : menu déroulant + fiche détaillée par élément ---- */
+function catItems(lot){ const x=TRADES.find(a=>a[0]===lot.cat); return x?x[1]:[]; }
+function itemDetTxt(lot,it){
+  const key=lot.cat+' : '+it.l, a=[];
+  (OPTS[key]||[]).forEach(([g,os,k])=>{ const val=(it.d||{})[g]; if(!val) return;
+    a.push(k==='t'?g.replace(/ \(.*\)$/,'')+' '+val+(/\(cm\)/.test(g)?' cm':/\(mm\)/.test(g)?' mm':''):val); });
+  if(it.n) a.push(it.n); return a.join(', ');
+}
+function itemRows(lot,items){
+  return (items||[]).map(it=>{ const u=(ITEM[lot.cat+' : '+it.l]||{}).u||'', q=it.q;
+    const lab=it.l+(u==='u'?' ×'+(q||1):(u&&q?' · '+q+' '+u:''));
+    return [lab,itemDetTxt(lot,it)||'à préciser','']; });
+}
+function itemsHTML(lot,st){
+  let h='<div class="f"><select class="in lotadd" data-lotadd="'+lot.id+'"><option value="">＋ Ajouter un élément…</option>'+
+    catItems(lot).map(([l])=>'<option value="'+esc(l)+'">'+esc(l)+'</option>').join('')+'</select></div>';
+  (st.items||[]).forEach(it=>{
+    const key=lot.cat+' : '+it.l, u=(ITEM[key]||{}).u||'', gs=OPTS[key]||[], at='data-lot="'+lot.id+'" data-li="'+it.id+'"';
+    h+='<div class="det"><div class="dh"><span class="ql">'+esc(it.l)+'</span>'+
+      (u==='u'?'<button class="qb" data-act="lotItemQ" '+at+' data-d="-1">−</button><b class="qn">'+esc(it.q||'1')+'</b><button class="qb" data-act="lotItemQ" '+at+' data-d="1">+</button>'
+        :u?'<input class="in qi" inputmode="decimal" '+at+' data-lg="_q" value="'+esc(it.q||'')+'" placeholder="0"><span class="qu">'+u+'</span>':'')+
+      '<button class="qb" data-act="lotItemDel" '+at+' title="Retirer">✕</button></div>';
+    gs.forEach(([g,os,k])=>{
+      const val=(it.d||{})[g]||'';
+      if(k==='t') h+='<div class="dg dgt"><label>'+esc(g)+'</label><input class="in dgi" '+at+' data-lg="'+esc(g)+'" value="'+esc(val)+'" placeholder="—"></div>';
+      else if(k==='m'){ const sel=String(val).split(' + ');
+        h+='<div class="dg"><label>'+esc(g)+' <i>(plusieurs)</i></label><div class="chips sm">'+os.map(o=>'<button class="chip'+(sel.includes(o)?' on':'')+'" data-act="lotItemChip" '+at+' data-lg="'+esc(g)+'" data-o="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>'; }
+      else h+='<div class="dg dgs"><label>'+esc(g)+'</label><select class="in" '+at+' data-lg="'+esc(g)+'"><option value="">—</option>'+os.map(o=>'<option'+(val===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></div>';
+    });
+    h+='<input class="in dn" placeholder="Précision (marque, couleur, particularité…)" '+at+' data-lg="_n" value="'+esc(it.n||'')+'"></div>';
+  });
+  return h;
+}
+function lotItemSet(el){
+  const st=lotState(el.dataset.lot), it=(st.items||[]).find(x=>x.id===el.dataset.li); if(!it) return;
+  const g=el.dataset.lg; if(g==='_q') it.q=el.value; else if(g==='_n') it.n=el.value; else (it.d=it.d||{})[g]=el.value;
+  saveSoon(); const lot=LOTS.find(l=>l.id===el.dataset.lot), box=$('[data-res="'+lot.id+'"]'); if(box) box.innerHTML=lotResHTML(lot,lotVals(lot,st));
+}
+const LOT_ORDER=['peinture','sol','faience','plomberie','elec','platrerie','menuiserie','surmesure','metal','vitrerie','revet','etanch','domo','stores','chauffage','ventil','groeuvre','demol','divers'];
+LOTS.sort((x,y)=>LOT_ORDER.indexOf(x.id)-LOT_ORDER.indexOf(y.id));
+function lotState(id){ if(!D.lots) D.lots={}; return D.lots[id]||(D.lots[id]={on:false,f:{}}); }
+function lotVals(lot,st){
+  const sel=lotSel(st), c=lotCtx(sel), v={};
+  v._note=((st.f||{})._note||'').trim(); v._items=st.items||[];
+  v._rooms=(sel.length&&sel.length<D.pieces.length)?D.pieces.filter(p=>sel.includes(p.id)).map(p=>p.nom).join(', '):'';
+  lot.champs.forEach(f=>{
+    if(f.t==='h') return;
+    const raw=(st.f||{})[f.k];
+    if(f.t==='chips'){ v[f.k]=(raw!==undefined&&raw!=='')?raw:(f.def(c)||''); }
+    else { const n=num(raw); v[f.k]=isFinite(n)?n:(isFinite(num(f.def(c)))?num(f.def(c)):0); }
+  });
+  return v;
+}
+function autoCalc(lot){
+  return v=>lot.champs.filter(f=>f.t!=='h').map(f=>[f.l,v[f.k],f.t==='chips'?'':(f.t==='step'?'u':f.u)]);
+}
+function lotRes(lot,v){
+  const rows=lot.cat?itemRows(lot,v._items):(lot.calc||autoCalc(lot))(v); if(v._rooms) rows.unshift(['Pièces concernées',v._rooms,'']); if(v._note) rows.push(['Précisions',v._note,'']);
+  return rows.filter(r=>!(r[1]===''||r[1]===0&&r[2]==='u'&&false)).map(r=>{
+    const val=(typeof r[1]==='number')?(r[2]==='u'?String(Math.round(r[1])):fmt(r[1]))+(r[2]?' '+r[2]:''):r[1];
+    return {l:r[0],v:val,big:!!r[3],zero:(typeof r[1]==='number'&&!(r[1]>0))||r[1]===''||r[1]==='Non'};
+  });
+}
+function lotResHTML(lot,v){
+  return lotRes(lot,v).filter(r=>!r.zero).map(r=>'<div class="lr'+(r.big?' big':'')+'"><span>'+esc(r.l)+'</span><b>'+esc(r.v)+'</b></div>').join('');
+}
+function lotHTML(lot){
+  const st=lotState(lot.id), sel=lotSel(st), c=lotCtx(sel);
+  let h='<div class="card lot'+(st.on?' on':'')+'" id="lot-'+lot.id+'"><button class="lot-h" data-act="lotToggle" data-lot="'+lot.id+'"><span class="ic">'+lot.ico+'</span><b>'+lot.titre+'</b><i class="sw'+(st.on?' on':'')+'"></i></button>';
+  if(st.on){
+    const v=lotVals(lot,st);
+    h+='<div class="lot-b">';
+    if(D.pieces.length>1){
+      h+='<div class="f"><label>Pièces concernées</label><div class="chips"><button class="chip'+(sel.length?'':' on')+'" data-act="lotRoom" data-lot="'+lot.id+'" data-id="">Toutes</button>'+
+        D.pieces.map(p=>'<button class="chip'+(sel.includes(p.id)?' on':'')+'" data-act="lotRoom" data-lot="'+lot.id+'" data-id="'+p.id+'">'+esc(p.nom||'Pièce')+'</button>').join('')+'</div></div>';
+    }
+    if(lot.cat) h+=itemsHTML(lot,st);
+    lot.champs.forEach(f=>{
+      if(f.show&&!f.show(v)) return;
+      if(f.t==='h'){ h+='<div class="lh">'+esc(f.l)+'</div>'; return; }
+      const raw=(st.f||{})[f.k]; const d=f.def(c);
+      if(f.t==='chips'){
+        h+='<div class="f"><label>'+f.l+'</label><div class="chips">'+f.opts.map(o=>'<button class="chip'+(v[f.k]===o?' on':'')+'" data-act="lotChip" data-lot="'+lot.id+'" data-f="'+f.k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>';
+      } else if(f.t==='step'){
+        const hint=typeof f.hint==='function'?f.hint(c):f.hint, n=Math.round(v[f.k]);
+        h+='<div class="f lrow"><label>'+f.l+(hint?'<small>'+esc(hint)+'</small>':'')+'</label><div class="lin"><button class="qb" data-act="lotStep" data-lot="'+lot.id+'" data-f="'+f.k+'" data-d="-1">−</button><b class="qn">'+n+'</b><button class="qb" data-act="lotStep" data-lot="'+lot.id+'" data-f="'+f.k+'" data-d="1">+</button></div></div>';
+      } else {
+        h+='<div class="f lrow"><label>'+f.l+(f.hint?'<small>'+esc(typeof f.hint==='function'?f.hint(c):f.hint)+'</small>':'')+'</label><div class="lin"><input class="in" inputmode="decimal" data-lot="'+lot.id+'" data-f="'+f.k+'" value="'+esc(raw===undefined?'':raw)+'" placeholder="'+esc(d===''?'0':String(d).replace('.',','))+'"><span class="qu">'+f.u+'</span></div></div>';
+      }
+    });
+    h+='<div class="f"><label>Précisions (libre)</label><input class="in" data-lot="'+lot.id+'" data-f="_note" value="'+esc((st.f||{})._note||'')+'" placeholder="Marque, contraintes, particularités…"></div>';
+    h+='<div class="lres" data-res="'+lot.id+'">'+lotResHTML(lot,v)+'</div></div>';
+  }
+  return h+'</div>';
+}
+function vTravaux(){
+  const c=lotCtx();
+  return '<div class="wrap"><div class="card"><h2>Travaux globaux</h2><p class="hint" style="margin:0">Active un lot seulement s’il y a quelque chose à faire. Les valeurs grisées sont calculées depuis tes pièces ('+c.np+' pièce'+(c.np>1?'s':'')+(c.sol>0?' · '+fmt(c.sol)+' m²':'')+'). Tape un chiffre pour les remplacer.</p></div>'+
+    '<div class="lotpick"><select id="lotPick" class="in"><option value="">▾ Aller à / ajouter un lot…</option>'+LOTS.map(l=>'<option value="'+l.id+'">'+(lotState(l.id).on?'✓ ':'＋ ')+l.ico+' '+l.titre+'</option>').join('')+'</select></div>'+
+    LOTS.map(lotHTML).join('')+'<div class="spacer"></div></div>';
+}
+function lotInput(el){
+  const lot=LOTS.find(l=>l.id===el.dataset.lot); if(!lot) return; const st=lotState(lot.id); st.f=st.f||{}; st.f[el.dataset.f]=el.value; saveSoon();
+  const box=$('[data-res="'+lot.id+'"]'); if(box) box.innerHTML=lotResHTML(lot,lotVals(lot,st));
+}
+function lotsDocHTML(d){
+  let h='';
+  const keep=D; D=d; // lotCtx lit D
+  try{
+    LOTS.forEach(lot=>{
+      const st=(d.lots||{})[lot.id]; if(!st||!st.on) return;
+      const v=lotVals(lot,st), rows=lotRes(lot,v).filter(r=>!r.zero);
+      if(!rows.length) return;
+      h+='<div class="d-room"><h4><span>'+lot.ico+' '+esc(lot.titre)+'</span></h4><table class="d-t"><tbody>'+rows.map(r=>'<tr><td'+(r.big?' style="font-weight:700"':'')+'>'+esc(r.l)+'</td><td class="r"'+(r.big?' style="font-weight:700"':'')+'>'+esc(r.v)+'</td></tr>').join('')+'</tbody></table></div>';
+    });
+  }finally{ D=keep; }
+  return h?'<div class="d-sec">Travaux globaux — base de chiffrage</div>'+h:'';
+}
+/* =====================================================================
+   RÉCAP (dossier en cours) + ARCHIVES (liste, ouverture, suppression)
+   ===================================================================== */
+function kpi(v,l){ return '<div class="kpi"><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>'; }
+VIEWS.recap=function(){
+  const c=D.client, sol=D.pieces.reduce((s,p)=>s+surface(p),0);
+  const ph=D.pieces.reduce((s,p)=>s+(p.photos||[]).length,0)+(D.photos||[]).length;
+  const postes=D.pieces.reduce((s,p)=>s+(p.travaux||[]).length,0);
+  const lots=Object.values(D.lots||{}).filter(x=>x&&x.on).length;
+  const m=manques(D); mqList=m.slice(0,12);
+  let h='<div class="wrap"><div class="card"><h2>'+esc(c.nom||'Nouveau dossier')+'</h2>'+
+    '<p class="hint" style="margin:0">'+esc([c.adresse,c.tel].filter(Boolean).join(' · ')||'Client non renseigné')+'</p>'+
+    '<div class="kpis">'+kpi(D.pieces.length,'pièce'+(D.pieces.length>1?'s':''))+kpi(sol>0?fmt(sol)+' m²':'—','surface')+kpi(postes,'poste'+(postes>1?'s':''))+kpi(lots,'lot'+(lots>1?'s':'')+' global'+(lots>1?'aux':''))+kpi(ph,'photo'+(ph>1?'s':''))+kpi(planCount(D.plan)?'✓':'—','plan')+'</div></div>';
+  h+='<div class="card"><h2>'+(m.length?'À compléter ('+m.length+')':'Dossier complet ✓')+'</h2>'+
+    (m.length?mqList.map((x,i)=>'<button class="mq'+(x.req?' req':'')+'" data-act="goMq" data-i="'+i+'"><i>'+(x.req?'❗':'⚠️')+'</i><span>'+esc(x.txt)+'</span></button>').join('')+(m.length>12?'<p class="hint">+ '+(m.length-12)+' autres…</p>':''):'<p class="hint" style="margin:0">Rien d’oublié.</p>')+'</div>';
+  h+='<div class="d-sec" style="margin:14px 4px 6px">Toutes les informations</div><article class="page recap-page">'+docHTML(D)+'</article><div class="spacer"></div></div>';
+  return h;
+};
+let archCache=[];
+VIEWS.archives=function(){
+  return '<div class="wrap"><div class="card"><h2>Tous les dossiers</h2><p class="hint" style="margin:0">Le dossier en cours et tous les devis / rapports enregistrés. Touche un dossier pour voir son rapport.</p>'+
+    '<div class="f" style="margin-top:10px"><input class="in" id="archSearch" placeholder="Rechercher un nom, une adresse…"></div></div>'+
+    '<div id="archList"><div class="empty">Chargement…</div></div><div class="spacer"></div></div>';
+};
+async function fillArchives(){
+  let arch=[]; try{ arch=(await DB.all('arch')).map(normalize); }catch(e){}
+  archCache=arch.filter(a=>!D||a.id!==D.id).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  renderArchList();
+}
+function renderArchList(){
+  const box=$('#archList'); if(!box) return;
+  const q=(($('#archSearch')||{}).value||'').trim().toLowerCase();
+  const rows=archCache.filter(a=>!q||(a.client.nom+' '+a.client.adresse).toLowerCase().includes(q));
+  const nT=archCache.filter(a=>a.statut==='termine').length;
+  const cur=(D&&!isEmpty(D)&&(!q||(D.client.nom+' '+D.client.adresse).toLowerCase().includes(q)))?
+    '<div class="card arow"><button class="dl" data-act="archCur"><div class="ti"><b>'+esc(D.client.nom||'Sans nom')+'</b><small>'+esc(D.client.adresse||'—')+'</small><small>Dossier en cours de saisie</small></div><span class="pill mid">En cours</span></button></div>':'';
+  box.innerHTML=cur+(rows.length?rows.map(a=>{
+      const s=a.pieces.reduce((t,p)=>t+surface(p),0);
+      const sub=[fmtDate(a.client.date||a.updated),a.pieces.length?a.pieces.length+' pièce'+(a.pieces.length>1?'s':''):'',s>0?fmt(s)+' m²':''].filter(Boolean).join(' · ');
+      const pill=a.statut==='termine'?'<span class="pill ok">Terminé</span>':'<span class="pill mid">Brouillon</span>';
+      return '<div class="card arow"><button class="dl" data-act="archOpen" data-id="'+a.id+'"><div class="ti"><b>'+esc(a.client.nom||'Sans nom')+'</b><small>'+esc(a.client.adresse||'—')+'</small><small>'+esc(sub)+'</small></div>'+pill+'</button>'+
+        '<div class="arow-b"><button class="btn" data-act="archEdit" data-id="'+a.id+'">Rouvrir pour modifier</button><button class="btn dng" data-act="archDel" data-id="'+a.id+'">Supprimer</button></div></div>';
+    }).join(''):(cur?'':'<div class="empty">'+(archCache.length?'Aucun résultat.':'Aucun dossier enregistré.')+'</div>'))+
+    (nT>1?'<button class="btn dng" data-act="archDelDone" style="margin-top:6px">Supprimer tous les dossiers terminés ('+nT+')</button>':'');
+}
+
+/* =====================================================================
+   FEUILLES (fenêtres du bas) + VISIONNEUSE PHOTO
+   ===================================================================== */
+function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.classList.add('on'); $('#sheetBg').classList.add('on'); s.scrollTop=0; }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
+
+let lbKey=null, lbId=null;
+async function openLB(k,id){
+  lbKey=k; lbId=id;
+  const b=$('#lbDel'); b.classList.remove('armed'); b.textContent='Supprimer la photo';
+  $('#lb').classList.add('on');
+  try{ $('#lbImg').src=(await photoURL(id))||''; }catch(e){}
+}
+function closeLB(){ $('#lb').classList.remove('on'); $('#lbImg').removeAttribute('src'); }
+
+/* =====================================================================
+   DOSSIERS : mise de côté, reprise, remise à zéro
+   ===================================================================== */
+async function refreshCount(){
+  try{ const k=await DB.keys('arch'); const n=$('#nDoss'); n.style.display=k.length?'flex':'none'; n.textContent=k.length; }catch(e){}
+}
+async function parquer(exceptId){
+  /* met le dossier en cours de côté (sans rien perdre) avant d'en ouvrir un autre */
+  planSnapshot();
+  if(!D||isEmpty(D)||D.id===exceptId) return;
+  const d=clone(D); d.statut=d.statut||'brouillon'; d.updated=Date.now();
+  await DB.put('arch',d); refreshCount();
+}
+async function chargerDansEditeur(rec){
+  D=normalize(rec); D.statut=D.statut||'brouillon'; openRoom=null;
+  await DB.put('draft',D,'cur'); dirty=false;
+  planLoad(); renderAll(); updBadges(); titleUpdate(); setStatus('Dossier rouvert');
+}
+async function remiseAZero(){
+  D=newDossier(); openRoom=null; dirty=false;
+  await DB.put('draft',D,'cur');
+  planLoad(); renderAll(); updBadges(); titleUpdate(); setStatus('Prêt');
+}
+
+let dossCache=[];
+function dossRow(a,isCur){
+  const s=a.pieces.reduce((t,p)=>t+surface(p),0);
+  const sub=[fmtDate(a.client.date||a.updated),a.pieces.length?a.pieces.length+' pièce'+(a.pieces.length>1?'s':''):'',s>0?fmt(s)+' m²':''].filter(Boolean).join(' · ');
+  const pill=isCur?'<span class="pill mid">En cours</span>':(a.statut==='termine'?'<span class="pill ok">Terminé</span>':'<span class="pill mid">Brouillon</span>');
+  return '<button class="dl" data-act="openDossier" data-id="'+a.id+'"><div class="ti"><b>'+esc(a.client.nom||'Sans nom')+'</b><small>'+esc(a.client.adresse||'—')+'</small><small>'+esc(sub)+'</small></div>'+pill+'</button>';
+}
+function renderDossList(){
+  const q=(($('#dossSearch')||{}).value||'').trim().toLowerCase();
+  const box=$('#dossList'); if(!box) return;
+  const rows=dossCache.filter(x=>!q||(x.d.client.nom+' '+x.d.client.adresse).toLowerCase().includes(q));
+  box.innerHTML=rows.length?rows.map(x=>dossRow(x.d,x.cur)).join(''):'<div class="empty">'+(dossCache.length?'Aucun résultat.':'Aucun dossier enregistré.')+'</div>';
+}
+async function openDossiers(){
+  planSnapshot();
+  let arch=[]; try{ arch=(await DB.all('arch')).map(normalize); }catch(e){}
+  arch.sort((a,b)=>b.updated-a.updated);
+  dossCache=[];
+  if(!isEmpty(D)) dossCache.push({d:D,cur:true});
+  arch.filter(a=>a.id!==D.id).forEach(a=>dossCache.push({d:a,cur:false}));
+  openSheet('<h3>Dossiers</h3><p class="sub">'+dossCache.length+' dossier'+(dossCache.length>1?'s':'')+'</p>'+
+    (dossCache.length>4?'<div class="f"><input class="in" id="dossSearch" placeholder="Rechercher un nom, une adresse…"></div>':'')+
+    (!isEmpty(D)?'<button class="btn pri" data-act="newDossier" style="margin-bottom:14px">＋ Nouveau dossier (celui-ci est mis de côté)</button>':'')+
+    '<div id="dossList"></div>'+
+    '<div class="f" style="margin-top:16px"><label>Qualité des photos ajoutées</label><div class="chips">'+Object.keys(PQ).map(k=>'<button class="chip'+(photoQ()===k?' on':'')+'" data-act="photoQ" data-k="'+k+'">'+PQ[k].l+'</button>').join('')+'</div><p class="hint" style="margin:6px 0 0">Haute = bien meilleure qu’avant, fichiers raisonnables. Originale = telle que prise par l’iPhone (plus lourd).</p></div>'+
+    '<div class="f" style="margin-top:16px"><label>Photos</label><div class="chips"><button class="chip'+(shareEnabled()?' on':'')+'" data-act="toggleShare">Proposer d’enregistrer dans Photos</button></div></div>'+
+    '<button class="btn" data-act="sheetClose" style="margin-top:6px">Fermer</button>');
+  renderDossList();
+}
+
+/* =====================================================================
+   TERMINER : document → archive → remise à zéro
+   ===================================================================== */
+let mqList=[];
+function openManques(m){
+  mqList=m.slice(0,12);
+  openSheet('<h3>Avant de terminer</h3><p class="sub">'+m.length+' point'+(m.length>1?'s':'')+' à vérifier. Touche pour y aller.</p>'+
+    mqList.map((x,i)=>'<button class="mq'+(x.req?' req':'')+'" data-act="goMq" data-i="'+i+'"><i>'+(x.req?'❗':'⚠️')+'</i><span>'+esc(x.txt)+'</span></button>').join('')+
+    (m.length>12?'<p class="hint">… et '+(m.length-12)+' autre'+(m.length-12>1?'s':'')+'</p>':'')+
+    '<div style="height:12px"></div><button class="btn grn" data-act="terminerForce">Terminer quand même</button>'+
+    '<button class="btn" data-act="sheetClose">Retourner compléter</button>');
+}
+async function terminer(force){
+  planSnapshot(); await doSave();
+  if(isEmpty(D)){ toast('Le dossier est vide'); return; }
+  const m=manques(D);
+  if(!force&&m.length){ openManques(m); return; }
+  closeSheet(); busy(true,'Création du document…');
+  try{
+    D.planImages=[]; D.surfaces=[];
+    const w=planWin();
+    if(w){
+      try{
+        const imgs=w.MTSPlan.images();
+        D.surfaces=clone(w.MTSPlan.surfaces());
+        for(const it of imgs){ const b=await (await fetch(it.img)).blob(); const id=uid(); await DB.put('photos',b,id); D.planImages.push({nom:it.nom,id:id}); }
+      }catch(e){}
+    }
+    D.statut='termine'; D.termine=Date.now(); D.updated=Date.now();
+    await DB.put('arch',clone(D)); refreshCount();   /* 1) enregistré … */
+    const id=D.id;
+    await remiseAZero(); showTab('client');   /* 2) … puis l'appli repart de zéro */
+    busy(false);
+    await openDoc(id,true);
+    gc();
+  }catch(e){ busy(false); toast('⚠ Échec de l’enregistrement, rien n’est perdu'); }
+}
+
+/* =====================================================================
+   DOCUMENT (rapport propre, annotable, imprimable en PDF)
+   ===================================================================== */
+const kv=(l,v)=>v?'<div class="kv"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>':'';
+const money=v=>{ const n=num(v); return n>=0?n.toLocaleString('fr-FR')+' €':String(v); };
+const stCls=e=>({'Neuf':'ok','Bon':'ok','Moyen':'mid','À refaire':'bad'}[e]||'');
+const ed=(path,val,ph)=>'<div class="ed" data-ep="'+path+'" data-ph="'+esc(ph)+'">'+esc(val)+'</div>';
+function docPhotos(ids,d){
+  if(!ids.length) return '';
+  return '<div class="d-ph">'+ids.map(id=>'<figure><img data-pid="'+id+'" alt=""><figcaption class="ed" data-ep="legendes.'+id+'" data-ph="Légende…">'+esc(d.legendes[id]||'')+'</figcaption></figure>').join('')+'</div>';
+}
+function docHTML(d){
+  const c=d.client, E=ENTREPRISE;
+  const date=fmtDate(c.date)||fmtDate(d.termine||d.updated);
+  const sol=d.pieces.reduce((s,p)=>s+surface(p),0);
+  let h='<div class="d-h"><div class="d-co"><b>'+esc(E.nom)+'</b><span>'+esc(E.ligne)+'</span><span>'+esc(E.adresse)+'</span><span>'+esc(E.tel)+' · '+esc(E.mail)+'</span></div>'+
+    '<div class="d-ti"><b>RAPPORT DE VISITE</b><span>'+esc(date)+'</span></div></div>';
+
+  h+='<div class="d-sec">Client et chantier</div><div class="d-grid">'+
+    kv('Client',c.nom)+kv('Téléphone',c.tel)+kv('Adresse du chantier',c.adresse)+kv('Email',c.email)+
+    kv('Projet',c.projets.join(', '))+kv('Délai souhaité',c.delai)+kv('Budget du client',c.budget?money(c.budget):'')+
+    kv('Le bien',[c.type,c.etage?'étage '+c.etage:'',c.surface?c.surface+' m²':''].filter(Boolean).join(' · '))+'</div>';
+  h+='<div class="d-tiles"><div><b>'+d.pieces.length+'</b><span>pièce'+(d.pieces.length>1?'s':'')+'</span></div><div><b>'+(sol>0?fmt(sol):'—')+'</b><span>m² mesurés</span></div><div><b>'+countPhotos(d)+'</b><span>photo'+(countPhotos(d)>1?'s':'')+'</span></div></div>';
+  if(d.photos.length) h+=docPhotos(d.photos,d);
+
+  if(d.pieces.length){
+    h+='<div class="d-sec">Pièces visitées</div>';
+    d.pieces.forEach(p=>{
+      const s=surface(p), m=murs(p), dims=[];
+      if(num(p.L)>0&&num(p.l)>0) dims.push(fmt(num(p.L))+' × '+fmt(num(p.l))+' m');
+      if(m>0) dims.push('murs ≈ '+fmt(m)+' m²');
+      if(p.etat) dims.push('état : '+p.etat);
+      h+='<div class="d-room"><h4><span>'+esc(p.nom)+'</span><em>'+(s>0?fmt(s)+' m²':'')+'</em></h4>'+
+        (dims.length?'<div style="color:#4B5563;font-size:13px">'+esc(dims.join('   ·   '))+'</div>':'')+
+        (p.travaux.length?'<div class="d-tags">'+p.travaux.map(t=>'<span>'+esc(t.indexOf(' : ')>0?t.split(' : ')[0]+' : '+qLabel(p,t)+(detTxt(p,t)?' ('+detTxt(p,t)+')':''):t)+'</span>').join('')+'</div>':'')+
+        ed('pieces.'+p.id+'.note',p.note,'Ajouter une annotation…')+docPhotos(p.photos,d)+'</div>';
+    });
+  }
+  h+=lotsDocHTML(d);
+  (function(){
+    const R={}; d.pieces.forEach(p=>(p.travaux||[]).forEach(v=>{
+      const i=v.indexOf(' : '); if(i<0) return; const t=v.slice(0,i), l=v.slice(i+3), u=(ITEM[v]||{}).u||'';
+      const k=v; R[k]=R[k]||{t:t,l:l,u:u,n:0,q:0,pcs:[]}; R[k].n++; R[k].pcs.push(p.nom+(detTxt(p,v)?' ('+detTxt(p,v)+')':''));
+      const q=num((p.qte||{})[v]); if(u&&q>0) R[k].q+=q; }));
+    const rows=Object.values(R); if(!rows.length) return;
+    rows.sort((a,b)=>TRADES.findIndex(x=>x[0]===a.t)-TRADES.findIndex(x=>x[0]===b.t));
+    h+='<div class="d-sec">Récapitulatif par métier</div><table class="d-t"><thead><tr><th>Métier</th><th>Poste</th><th>Pièces</th><th class="r">Quantité</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td>'+esc(r.t)+'</td><td>'+esc(r.l)+'</td><td>'+esc(r.pcs.join(' · '))+'</td><td class="r">'+(r.u&&r.q>0?(r.u==='u'?String(r.q)+' u':fmt(r.q)+' '+r.u):'—')+'</td></tr>').join('')+'</tbody></table>';
+  })();
+  if(d.planImages.length){
+    h+='<div class="d-sec">Plans</div>';
+    d.planImages.forEach(x=>{ h+='<div class="d-plan"><img data-pid="'+x.id+'" alt=""><p>'+esc(x.nom)+'</p></div>'; });
+  }
+  if(d.surfaces.length){
+    h+='<table class="d-t"><thead><tr><th>Pièce (plan)</th><th class="r">Sol m²</th><th class="r">Murs m²</th><th class="r">Plinthes ml</th></tr></thead><tbody>'+
+      d.surfaces.map(s=>'<tr><td>'+esc(s.piece)+(s.ext?' <i>(ext.)</i>':'')+'</td><td class="r">'+fmt(s.sol)+'</td><td class="r">'+(s.ext?'—':fmt(s.murs))+'</td><td class="r">'+(s.ext?'—':fmt(s.plinthes))+'</td></tr>').join('')+'</tbody></table>';
+  }
+  if(d.verifs.length) h+='<div class="d-sec">Constats</div><div class="d-tags">'+d.verifs.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  if(d.contraintes.length) h+='<div class="d-sec">Contraintes du chantier</div><div class="d-tags">'+d.contraintes.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  h+='<div class="d-opt'+(d.notes?'':' empty')+'"><div class="d-sec">Notes générales</div>'+ed('notes',d.notes,'Notes générales…')+'</div>';
+  h+='<div class="d-opt'+(d.remarques?'':' empty')+'"><div class="d-sec">Remarques et annotations</div>'+ed('remarques',d.remarques,'Ajouter des remarques…')+'</div>';
+  h+='<div class="d-ft"><span>'+esc(E.nom)+' · '+esc(E.tel)+' · '+esc(E.mail)+'</span><span>Établi le '+esc(fmtDate(d.termine||d.updated))+'</span></div>';
+  return h;
+}
+function setDocEdit(on){
+  docEditing=!!on;
+  const pg=$('#docPage'); pg.classList.toggle('editing',docEditing);
+  $$('.ed',pg).forEach(e=>{ e.contentEditable=docEditing?'true':'false'; });
+  const b=$('#btnAnnoter'); b.classList.toggle('on',docEditing); b.textContent=docEditing?'✓ Terminé':'✎ Annoter';
+}
+async function openDoc(id,fresh){
+  let rec=null; try{ rec=await DB.get('arch',id); }catch(e){}
+  if(!rec){ toast('Dossier introuvable'); return; }
+  viewDoc=normalize(rec);
+  const pg=$('#docPage'); pg.innerHTML=docHTML(viewDoc); hydrate(pg);
+  setDocEdit(false);
+  $('#saved').style.display=fresh?'flex':'none';
+  const dd=$('#docDel'); dd.classList.remove('armed'); dd.textContent='Supprimer ce dossier';
+  $('#doc').classList.add('on'); $('#docScroll').scrollTop=0;
+}
+let docT=null, docDirty=false;
+function docSaveSoon(){ docDirty=true; clearTimeout(docT); docT=setTimeout(docFlush,500); }
+async function docFlush(){
+  clearTimeout(docT); if(!docDirty||!viewDoc) return;
+  docDirty=false; viewDoc.updated=Date.now();
+  try{ await DB.put('arch',clone(viewDoc)); }catch(e){ docDirty=true; toast('⚠ Sauvegarde impossible'); }
+}
+async function closeDoc(){
+  await docFlush(); setDocEdit(false);
+  $('#doc').classList.remove('on'); viewDoc=null;
+}
+function docPrint(){
+  setDocEdit(false);
+  const old=document.title; const c=viewDoc?viewDoc.client:{};
+  document.title='Rapport de visite - '+(c.nom||'client')+' - '+(c.date||todayISO());
+  window.print();
+  setTimeout(()=>{ document.title=old; },1500);
+}
+
+/* =====================================================================
+   REPRISE DES ANCIENS DOSSIERS (ancienne version de l'appli)
+   ===================================================================== */
+async function dataToId(u){
+  if(!u||typeof u!=='string'||u.indexOf('data:')!==0) return null;
+  const b=await (await fetch(u)).blob(); const id=uid(); await DB.put('photos',b,id); return id;
+}
+const mapEtat=s=>({'Mauvais':'À refaire'}[s]||s||'');
+async function convertOld(o){
+  const d=o.d||{}, nd=newDossier(), c=d.client||{};
+  if(o.id) nd.id='old'+o.id;
+  Object.assign(nd.client,{nom:c.name||'',tel:c.phone||'',email:c.email||'',adresse:c.address||'',date:c.visitDate||todayISO(),budget:c.budget||'',annee:c.buildYear||'',type:c.propertyType||'',surface:c.totalArea||''});
+  for(const r of (d.rooms||[])){
+    const p=newRoom(r.name||'Pièce'); p.L=r.length||''; p.l=r.width||''; p.m2=r.area||''; p.note=r.notes||'';
+    for(const ph of (r.photos||[])){ const id=await dataToId(ph); if(id) p.photos.push(id); }
+    nd.pieces.push(p);
+  }
+  const t=d.technical||{}, sp=d.statePhotos||{};
+  [['elec','electric'],['plomb','plumbing'],['chauf','heating']].forEach(([k,ok])=>{ const x=t[ok]||{}; nd.tech[k].etat=mapEtat(x.state); nd.tech[k].type=x.type||''; nd.tech[k].note=x.notes||''; });
+  for(const [k,ok] of [['elec','electric'],['plomb','plumbing'],['chauf','heating']]){
+    for(const ph of (sp[ok]||[])){ const id=await dataToId(ph); if(id) nd.tech[k].photos.push(id); }
+  }
+  nd.verifs=(d.checklist&&d.checklist.items)||[]; nd.notes=(d.checklist&&d.checklist.notes)||'';
+  nd.statut=o.st; nd.termine=typeof o.id==='number'?o.id:Date.now(); nd.updated=nd.termine; nd.created=nd.termine;
+  return nd;
+}
+async function migrateOld(){
+  try{ if(localStorage.getItem('mts_migrated_v2')) return 0; }catch(e){ return 0; }
+  let n=0;
+  try{
+    const olds=[];
+    (JSON.parse(localStorage.getItem('archives')||'[]')||[]).forEach(a=>{ if(a&&a.data) olds.push({d:a.data,id:a.id,st:'termine'}); });
+    const cur=JSON.parse(localStorage.getItem('devisData')||'null');
+    if(cur&&cur.client&&(cur.client.name||cur.client.phone||(cur.rooms&&cur.rooms.length))) olds.push({d:cur,st:'brouillon'});
+    for(const o of olds){ try{ await DB.put('arch',await convertOld(o)); n++; }catch(e){} }
+  }catch(e){}
+  try{ localStorage.setItem('mts_migrated_v2','1'); }catch(e){}
+  return n;
+}
+
+/* =====================================================================
+   ACTIONS (tous les boutons passent par ici)
+   ===================================================================== */
+function afterChange(k){ saveSoon(); renderCurrent(); updBadges(); if(k==='client.nom') titleUpdate(); }
+const ACT={
+  tab(el){ showTab(el.dataset.tab); },
+  trade(el){ const k=el.dataset.key; if(openTrades.has(k)) openTrades.delete(k); else openTrades.add(k); renderCurrent(); },
+  one(el){ const k=el.dataset.k, v=el.dataset.v; setPath(D,k,getPath(D,k)===v?'':v); afterChange(k); },
+  multi(el){ const k=el.dataset.k, v=el.dataset.v, a=getPath(D,k); if(!Array.isArray(a)) return; const i=a.indexOf(v); const rm=m=>m&&getPath(D,'pieces.'+m[1]);
+    const m=k.match(/^pieces\.([^.]+)\.travaux$/), p=m&&getPath(D,'pieces.'+m[1]);
+    if(i>=0){ a.splice(i,1); if(p&&p.qte) delete p.qte[v]; if(p&&p.det) delete p.det[v]; }
+    else { a.push(v); if(p){ if(!p.qte) p.qte={}; const it=ITEM[v];
+      if(it&&it.u==='u') p.qte[v]='1';
+      else if(it&&it.u==='m²'&&it.pre){ const x=it.pre==='M'?murs(p):surface(p); if(x>0) p.qte[v]=String(Math.round(x*100)/100).replace('.',','); } } }
+    afterChange(k); },
+  tradesAll(el){ const id=el.dataset.room; if(showAllTrades.has(id)) showAllTrades.delete(id); else showAllTrades.add(id); renderCurrent(); },
+  detOpt(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.det=p.det||{}; const d=p.det[el.dataset.v]=p.det[el.dataset.v]||{}; const g=el.dataset.g; if(el.dataset.m){ const a=String(d[g]||'').split(' + ').filter(Boolean), i=a.indexOf(el.dataset.o); if(i>=0) a.splice(i,1); else a.push(el.dataset.o); d[g]=a.join(' + '); } else d[g]=(d[g]===el.dataset.o)?'':el.dataset.o; saveSoon(); renderCurrent(); },
+  qinc(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.qte=p.qte||{}; p.qte[el.dataset.v]=String((parseInt(p.qte[el.dataset.v])||1)+1); saveSoon(); renderCurrent(); },
+  qdec(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.qte=p.qte||{}; const n=(parseInt(p.qte[el.dataset.v])||1)-1; if(n<1) return; p.qte[el.dataset.v]=String(n); saveSoon(); renderCurrent(); },
+  pick(el){ photoTarget=el.dataset.k; $('#fileIn').click(); },
+  lb(el){ openLB(el.dataset.k,el.dataset.id); },
+  lbClose(){ closeLB(); },
+  lbDel(el){ twoTap(el,()=>{ const a=getPath(D,lbKey); if(Array.isArray(a)){ const i=a.indexOf(lbId); if(i>=0) a.splice(i,1); } saveSoon(true); closeLB(); renderCurrent(); updBadges(); }); },
+  addroom(el){
+    const base=el.dataset.v==='Autre pièce'?'Pièce':el.dataset.v;
+    const used=new Set(D.pieces.map(p=>p.nom)); let nom=base;
+    if(base==='Chambre'||used.has(base)){ for(let i=(base==='Chambre'?1:2);;i++){ nom=base+' '+i; if(!used.has(nom)) break; } }
+    const p=newRoom(nom); D.pieces.push(p); openRoom=p.id; saveSoon(true); renderCurrent(); updBadges();
+    setTimeout(()=>{ const t=$('[data-ti="'+p.id+'"]'); if(t) t.scrollIntoView({block:'start',behavior:'smooth'}); },80);
+  },
+  room(el){ openRoom=(openRoom===el.dataset.id)?null:el.dataset.id; renderCurrent(); },
+  delRoom(el){ twoTap(el,()=>{ D.pieces=D.pieces.filter(p=>p.id!==el.dataset.id); openRoom=null; saveSoon(true); renderCurrent(); updBadges(); }); },
+  terminer(){ terminer(false); },
+  terminerForce(){ terminer(true); },
+  goMq(el){ const x=mqList[+el.dataset.i]; closeSheet(); if(!x) return; if(x.room) openRoom=x.room; showTab(x.tab); if(x.room) setTimeout(()=>{ const t=$('[data-ti="'+x.room+'"]'); if(t) t.scrollIntoView({block:'start'}); },80); },
+  sheetClose(){ closeSheet(); },
+  dossiers(){ openDossiers(); },
+  newDossier(){ (async()=>{ await parquer(null); closeSheet(); await remiseAZero(); showTab('client'); toast('Dossier mis de côté. Nouveau dossier prêt.'); })(); },
+  openDossier(el){
+    const id=el.dataset.id;
+    (async()=>{
+      if(D&&id===D.id){ closeSheet(); return; }
+      let rec=null; try{ rec=await DB.get('arch',id); }catch(e){}
+      if(!rec){ toast('Dossier introuvable'); return; }
+      closeSheet();
+      if(rec.statut==='termine') await openDoc(id,false);
+      else { await parquer(id); await chargerDansEditeur(rec); showTab('client'); toast('Brouillon rouvert'); }
+    })();
+  },
+  photoQ(el){ try{ localStorage.setItem('mts_photoq',el.dataset.k); }catch(e){} $$('[data-act="photoQ"]').forEach(b=>b.classList.toggle('on',b===el)); },
+  toggleShare(el){ try{ localStorage.setItem('mts_sharebar',shareEnabled()?'0':'1'); }catch(e){} el.classList.toggle('on',shareEnabled()); },
+  sharePhotos(){
+    const files=pendingShare.slice(); if(!files.length) return;
+    navigator.share({files:files}).then(()=>{ pendingShare=[]; $('#shareBar').classList.remove('on'); }).catch(()=>{});
+  },
+  shareClose(){ pendingShare=[]; $('#shareBar').classList.remove('on'); },
+  docClose(){ closeDoc(); },
+  docEdit(){ setDocEdit(!docEditing); },
+  docPrint(){ docPrint(); },
+  docModify(){ (async()=>{ if(!viewDoc) return; await docFlush(); const rec=clone(viewDoc); await parquer(rec.id); await closeDoc(); await chargerDansEditeur(rec); showTab('client'); toast('Dossier rouvert pour modification'); })(); },
+  docDelete(el){ twoTap(el,async()=>{ if(!viewDoc) return; const id=viewDoc.id; docDirty=false; await DB.del('arch',id); refreshCount(); await closeDoc(); gc(); toast('Dossier supprimé'); if(tab==='archives') fillArchives(); }); }
+};
+ACT.lotToggle=function(el){ const lot=LOTS.find(l=>l.id===el.dataset.lot), st=lotState(lot.id); st.on=!st.on; saveSoon(); renderCurrent(); updBadges(); };
+ACT.lotStep=function(el){ const lot=LOTS.find(l=>l.id===el.dataset.lot), st=lotState(lot.id); st.f=st.f||{}; const v=lotVals(lot,st); const n=Math.max(0,Math.round(v[el.dataset.f])+(+el.dataset.d)); st.f[el.dataset.f]=String(n); saveSoon(); renderCurrent(); };
+ACT.archCur=function(){ showTab('client'); };
+ACT.archOpen=function(el){ openDoc(el.dataset.id); };
+ACT.archEdit=function(el){ const id=el.dataset.id; (async()=>{ let rec=null; try{ rec=await DB.get('arch',id); }catch(x){} if(!rec){ toast('Dossier introuvable'); return; } await parquer(id); await chargerDansEditeur(rec); showTab('client'); toast('Dossier rouvert'); })(); };
+ACT.archDel=function(el){ twoTap(el,async()=>{ await DB.del('arch',el.dataset.id); refreshCount(); gc(); toast('Dossier supprimé'); fillArchives(); }); };
+ACT.archDelDone=function(el){ twoTap(el,async()=>{ const ids=archCache.filter(a=>a.statut==='termine').map(a=>a.id); for(const id of ids) await DB.del('arch',id); refreshCount(); gc(); toast(ids.length+' archive'+(ids.length>1?'s':'')+' supprimée'+(ids.length>1?'s':'')); fillArchives(); }); };
+ACT.lotItemQ=function(el){ const st=lotState(el.dataset.lot), it=(st.items||[]).find(x=>x.id===el.dataset.li); if(!it) return; it.q=String(Math.max(1,(+it.q||1)+(+el.dataset.d))); saveSoon(); renderCurrent(); };
+ACT.lotItemDel=function(el){ const st=lotState(el.dataset.lot); st.items=(st.items||[]).filter(x=>x.id!==el.dataset.li); saveSoon(); renderCurrent(); };
+ACT.lotItemChip=function(el){ const st=lotState(el.dataset.lot), it=(st.items||[]).find(x=>x.id===el.dataset.li); if(!it) return; it.d=it.d||{}; const g=el.dataset.lg; const a=String(it.d[g]||'').split(' + ').filter(Boolean), i=a.indexOf(el.dataset.o); if(i>=0) a.splice(i,1); else a.push(el.dataset.o); it.d[g]=a.join(' + '); saveSoon(); renderCurrent(); };
+ACT.lotRoom=function(el){ const st=lotState(el.dataset.lot); const id=el.dataset.id; let a=lotSel(st);
+  if(!id) a=[]; else if(a.includes(id)) a=a.filter(x=>x!==id); else a=a.concat([id]);
+  st.rooms=a; saveSoon(); renderCurrent(); };
+ACT.lotChip=function(el){ const st=lotState(el.dataset.lot); st.f=st.f||{}; st.f[el.dataset.f]=(st.f[el.dataset.f]===el.dataset.v)?'':el.dataset.v; saveSoon(); renderCurrent(); };
+window.addEventListener('resize',()=>{ if(tab==='plan') setTimeout(()=>{ try{ const w=planWin(); w&&w.MTSPlan.afficher(); }catch(e){} },250); });
+window.addEventListener('orientationchange',()=>{ if(tab==='plan') setTimeout(()=>{ try{ const w=planWin(); w&&w.MTSPlan.afficher(); }catch(e){} },500); });
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const f=ACT[el.dataset.act]; if(f){ e.preventDefault(); f(el,e); }
+});
+
+/* ---------- saisie dans les champs ---------- */
+function onField(el){
+  const k=el.dataset.k; setPath(D,k,el.value); saveSoon();
+  let m;
+  if(k==='client.nom') titleUpdate();
+  if(k.indexOf('client.')===0) updBadges();
+  if((m=k.match(/^pieces\.([^.]+)\.(L|l|H|m2)$/))){
+    const p=getPath(D,'pieces.'+m[1]);
+    if(p){
+      const c=$('[data-calc="'+m[1]+'"]'); if(c) c.textContent=calcTxt(p);
+      const w=$('[data-llwrap="'+m[1]+'"]'); if(w) w.classList.toggle('has-ll',num(p.L)>0&&num(p.l)>0);
+      const mt=$('[data-meta="'+m[1]+'"]'); if(mt) mt.textContent=roomMeta(p);
+    }
+  }
+  if((m=k.match(/^pieces\.([^.]+)\.nom$/))){ const t=$('[data-ti="'+m[1]+'"]'); if(t) t.textContent=el.value||'Pièce'; }
+}
+function onDocEdit(el){
+  if(!viewDoc) return;
+  let v=el.innerText; if(!v.trim()){ v=''; }
+  setPath(viewDoc,el.dataset.ep,v);
+  docSaveSoon();
+}
+document.addEventListener('input',e=>{
+  const el=e.target; if(!el||!el.dataset) return;
+  if(el.dataset.k) onField(el);
+  else if(el.dataset.li){ if(el.tagName!=='BUTTON') lotItemSet(el); }
+  else if(el.dataset.lot) lotInput(el);
+  else if(el.dataset.dg){ const p=getPath(D,'pieces.'+el.dataset.room); if(p){ p.det=p.det||{}; (p.det[el.dataset.dg]=p.det[el.dataset.dg]||{})[el.dataset.g]=el.value; saveSoon(); } }
+  else if(el.dataset.dv){ const p=getPath(D,'pieces.'+el.dataset.room); if(p){ p.det=p.det||{}; (p.det[el.dataset.dv]=p.det[el.dataset.dv]||{})._n=el.value; saveSoon(); } }
+  else if(el.dataset.qv){ const p=getPath(D,'pieces.'+el.dataset.room); if(p){ p.qte=p.qte||{}; p.qte[el.dataset.qv]=el.value; saveSoon(); } }
+  else if(el.dataset.ep) onDocEdit(el);
+  else if(el.id==='dossSearch') renderDossList();
+  else if(el.id==='archSearch') renderArchList();
+});
+document.addEventListener('change',e=>{
+  if(e.target&&e.target.dataset&&e.target.dataset.lotadd){ const t=e.target, l=t.value; if(!l) return; const st=lotState(t.dataset.lotadd); st.items=st.items||[];
+    st.items.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l:l,q:((ITEM[(LOTS.find(x=>x.id===t.dataset.lotadd)||{}).cat+' : '+l]||{}).u==='u'?'1':''),d:{},n:''}); saveSoon(); renderCurrent(); return; }
+  if(e.target&&e.target.dataset&&e.target.dataset.li&&e.target.tagName==='SELECT'){ lotItemSet(e.target); return; }
+  if(e.target&&e.target.id==='lotPick'){ const id=e.target.value; if(!id) return; const st=lotState(id); if(!st.on){ st.on=true; saveSoon(); renderCurrent(); updBadges(); }
+    setTimeout(()=>{ const c=document.getElementById('lot-'+id); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); },60); return; }
+  const el=e.target, k=el&&el.dataset&&el.dataset.k, m=k&&k.match(/^pieces\.([^.]+)\.nom$/);
+  if(m){ const p=getPath(D,'pieces.'+m[1]), box=$('[data-tags="'+m[1]+'"]'); if(p&&box) box.innerHTML=tradesHTML(p); }
+});
+$('#fileIn').addEventListener('change',e=>{
+  const files=Array.from(e.target.files||[]); e.target.value='';
+  if(files.length&&photoTarget) addPhotos(files,photoTarget);
+});
+window.addEventListener('beforeprint',()=>{ if(docEditing) setDocEdit(false); });
+
+/* ---------- on quitte la page : tout est écrit ---------- */
+function flush(){ planSnapshot(); doSave(); docFlush(); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flush(); });
+window.addEventListener('pagehide',flush);
+setInterval(()=>{ if(tab==='plan'&&!$('#doc').classList.contains('on')) planSnapshot(); },2500);
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+async function boot(){
+  try{ await DB.open(); if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }
+  catch(e){ setStatus('⚠ Stockage indisponible',true); }
+  let rec=null; try{ rec=await DB.get('draft','cur'); }catch(e){}
+  const hadDraft=!!rec;
+  D=rec?normalize(rec):newDossier();
+
+  const f=$('#planFrame');
+  const frameLoaded=new Promise(res=>{ f.addEventListener('load',()=>res(true),{once:true}); setTimeout(()=>res(false),6000); f.src='plan-2d-mts.html?v='+V; });
+  const migrated=await migrateOld();
+  await frameLoaded;
+  planReady=!!planWin();
+  if(planReady){
+    if(!hadDraft&&!D.plan){ try{ const p=planWin().MTSPlan.lire(); if(planCount(p)) D.plan=clone(p); }catch(e){} }
+    planLoad();
+  } else { f.style.display='none'; $('#planMissing').style.display='block'; }
+
+  renderAll(); updBadges(); titleUpdate(); setStatus('Prêt'); refreshCount();
+  if(!hadDraft) saveSoon(true);
+  if(migrated) toast(migrated+' ancien'+(migrated>1?'s':'')+' dossier'+(migrated>1?'s':'')+' repris dans Dossiers',4000);
+  gc();
+}
+boot();
+})();
+</script>
+</body>
+</html>
