@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Relevé de visite MTS Rénovation">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Devis MTS">
+<title>MTS Rénovation — Relevé de visite</title>
+<style>
+:root{
+  --bg:#F2F3F7; --card:#FFFFFF; --ink:#12161C; --mut:#6B7280; --line:#E4E7EC;
+  --blue:#1F5FBF; --blue-l:#EAF1FC; --green:#12A150; --red:#D1342B; --amber:#B26A00;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:17px/1.35 var(--sans);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+[hidden]{display:none!important}
+button{touch-action:manipulation}
+
+/* ---------- structure ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line)}
+.hb{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;
+  font:600 16px var(--sans);display:flex;align-items:center;gap:8px;position:relative}
+.hb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hb .n{background:var(--blue);color:#fff;border-radius:10px;font-size:12px;min-width:20px;height:20px;
+  display:flex;align-items:center;justify-content:center;padding:0 6px}
+#title{flex:1;min-width:0;text-align:center}
+#title b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title small{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+#title small.err{color:var(--red);font-weight:700}
+#btnFin{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;padding:0 20px}
+#btnFin:active{filter:brightness(.92)}
+
+#main{flex:1 1 auto;position:relative;min-height:0}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:none}
+.view.on{display:block}
+#v-plan{padding:0;overflow:hidden;background:#fff}
+#v-plan iframe{width:100%;height:100%;border:0;display:block}
+#planMissing{display:none;padding:30px;text-align:center;color:var(--mut)}
+.wrap{max-width:720px;margin:0 auto}
+.spacer{height:42vh}
+
+#tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tab{position:relative;background:none;border:0;padding:8px 0 7px;min-height:64px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8A909B;font:600 12.5px var(--sans)}
+.tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--blue)}
+.tab .dot{position:absolute;top:5px;left:calc(50% + 9px);min-width:19px;height:19px;border-radius:10px;
+  background:var(--blue);color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;padding:0 5px;border:2px solid #fff}
+.tab .dot.warn{background:var(--red)}
+.tab .dot.ok{background:var(--green)}
+.tab .dot:empty{min-width:13px;height:13px;padding:0}
+
+/* ---------- cartes & champs ---------- */
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card>h2{margin:0 0 12px;font-size:12.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);font-weight:700}
+.f{margin-bottom:12px}
+.f:last-child{margin-bottom:0}
+.f>label,.lab{display:block;font-size:13.5px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.in{width:100%;min-height:52px;border:1px solid #D5D9E0;border-radius:12px;padding:12px 14px;
+  font:18px var(--sans);background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,191,.16)}
+textarea.in{min-height:92px;resize:vertical;line-height:1.4}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.row3{grid-template-columns:1fr 1fr 1fr}
+.trades{border:1px solid var(--line,#E3E6EB);border-radius:12px;overflow:hidden;background:#fff}
+.trade+.trade{border-top:1px solid var(--line,#E3E6EB)}
+.trade-h{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;font-size:17px;font-weight:600;text-align:left;background:none;border:0}
+.trade-h span{flex:1}
+.trade-h .cnt{font-style:normal;background:#1F5FBF;color:#fff;border-radius:999px;min-width:24px;height:24px;line-height:24px;text-align:center;font-size:14px;padding:0 7px}
+.trade-h .chev{width:20px;height:20px;stroke:#9AA2AE;fill:none;stroke-width:2;transition:transform .15s}
+.trade.open>.trade-h .chev{transform:rotate(90deg)}
+.det{margin-top:10px;padding:10px 12px;background:#F3F6FB;border-radius:12px}
+.dh{display:flex;align-items:center;gap:10px}.dh .ql{flex:1;font-weight:700;font-size:16.5px;color:#174A96}
+.dg{margin-top:10px}.dg label{display:block;font:600 12.5px var(--sans);color:#6B7280;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.chips.sm{gap:6px}.chips.sm .chip{min-height:40px;padding:0 12px;font-size:15px}
+.dn{margin-top:10px;min-height:44px;font-size:16px}
+.qrow{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;background:#F3F6FB;border-radius:10px}
+.qrow .ql{flex:1;font-weight:600;font-size:16px}
+.qb{width:48px;height:44px;border-radius:10px;border:1px solid #C9D3E3;background:#fff;font-size:24px;font-weight:600;color:#1F5FBF}
+.qn{min-width:34px;text-align:center;font-size:20px}
+.qi{width:110px!important;text-align:right;min-height:44px}
+.qu{width:30px;color:#6B7280}
+.lot{padding:0;overflow:hidden}
+.lot-h{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:0 16px;background:none;border:0;text-align:left;font-size:18px}
+.lot-h b{flex:1}.lot-h .ic{font-size:24px}
+.sw{width:50px;height:30px;border-radius:15px;background:#D0D5DD;position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#1F5FBF}.sw.on::after{left:23px}
+.lot-b{padding:4px 16px 16px;border-top:1px solid #E3E6EB}
+.lrow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.lrow label{flex:1;margin:0}.lrow label small{display:block;font-weight:400;color:#6B7280;font-size:12.5px;margin-top:2px}
+.lin{display:flex;align-items:center;gap:6px}.lin .qb{width:52px;height:46px}.lin .qn{min-width:38px}
+.lin .in{width:120px;text-align:right}.lin .qu{width:30px}
+.lres{margin-top:12px;background:#EAF1FC;border-radius:12px;padding:8px 14px}
+.lr{display:flex;justify-content:space-between;padding:6px 0;font-size:16px}.lr b{color:#174A96}
+.lr.big{font-size:19px;border-top:1px solid #C5D6F2;margin-top:4px;padding-top:10px}
+.trade-b{padding:2px 14px 14px}
+.trade.has>.trade-h{color:#1F5FBF}
+.row2{grid-template-columns:1fr 1fr}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.alert{margin-top:10px;padding:11px 13px;border-radius:12px;background:#FFF4E0;color:#7A4A00;font-size:14.5px;font-weight:600}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:0 17px;border-radius:23px;border:1px solid #D5D9E0;background:#fff;
+  font:600 16px var(--sans);color:var(--ink)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.add{border-style:dashed;color:var(--blue);background:var(--blue-l);border-color:#B8CDEE}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#E8EAEE;border-radius:13px;padding:3px;gap:3px}
+.seg button{min-height:46px;border:0;border-radius:10px;background:transparent;font:600 15.5px var(--sans);color:#3B4250}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button.on[data-t=ok]{color:var(--green)}
+.seg button.on[data-t=mid]{color:var(--amber)}
+.seg button.on[data-t=n]{color:#1F5FBF}
+.chk-g{margin:14px 0 6px;font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.5px;color:#6B7280}
+.chk{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #EEF0F3}
+.chk>span{flex:1;font-size:16px}.chk .seg{width:190px;flex:0 0 190px}
+.seg button.on[data-t=bad]{color:var(--red)}
+
+.btn{min-height:50px;padding:0 18px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;font:600 16px var(--sans);width:100%}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.dng{color:var(--red);border-color:#EFC7C3}
+.btn.dng.armed{background:var(--red);color:#fff;border-color:var(--red)}
+.btn+.btn{margin-top:10px}
+
+/* ---------- pièces ---------- */
+.room{background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.room-h{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:66px;width:100%;
+  background:none;border:0;text-align:left}
+.room-h .ti{flex:1;min-width:0}
+.room-h b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-h small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.room-h .chev{width:22px;height:22px;stroke:#9AA2AE;fill:none;stroke-width:2;transition:transform .15s}
+.room.open .chev{transform:rotate(90deg)}
+.room-b{display:none;padding:4px 16px 18px;border-top:1px solid var(--line)}
+.room.open .room-b{display:block}
+.room-b .f{margin-top:14px}
+.calc{margin-top:10px;padding:11px 14px;border-radius:12px;background:var(--blue-l);color:var(--blue);font-weight:700;font-size:16px}
+.calc:empty{display:none}
+.has-ll .m2d{display:none}
+.empty{padding:30px 10px;text-align:center;color:var(--mut)}
+
+/* ---------- photos ---------- */
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ph .t,.ph .add{aspect-ratio:1;border-radius:12px;overflow:hidden;padding:0}
+.ph .t{border:0;background:#E8EAEE}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .add{border:2px dashed #B3BDCC;background:#fff;color:var(--blue);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font:600 14px var(--sans)}
+.ph .add svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- feuilles, messages ---------- */
+#sheetBg{position:fixed;inset:0;background:rgba(10,14,20,.4);z-index:50;display:none}
+#sheetBg.on{display:block}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:#fff;
+  border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));
+  max-width:760px;margin:0 auto;z-index:51;display:none;box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+#sheet.on{display:block}
+#sheet h3{margin:0 0 4px;font-size:21px}
+#sheet .sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.mq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#FFF8EC;border:1px solid #F5DDB0;
+  border-radius:12px;padding:12px 14px;margin-bottom:8px;min-height:50px;font:600 16px var(--sans)}
+.mq i{font-style:normal}
+.mq.req{background:#FDEEEC;border-color:#F4C7C2}
+.dl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:68px}
+.dl .ti{flex:1;min-width:0}
+.dl b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:#E8EAEE;color:#3B4250;white-space:nowrap}
+.pill.ok{background:#DDF3E6;color:#0C7A3B}
+.pill.mid{background:#FFF0D6;color:#8A5200}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));
+  background:#12161C;color:#fff;padding:12px 20px;border-radius:26px;z-index:90;font-weight:600;
+  display:none;max-width:90%;text-align:center}
+#shareBar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;display:none;
+  max-width:720px;margin:0 auto;background:#12161C;color:#fff;border-radius:16px;padding:8px 8px 8px 16px;
+  align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#shareBar.on{display:flex}
+#shareBar span{flex:1;font-weight:600;font-size:15px}
+#shareBar button{min-height:44px;border-radius:11px;border:0;font:700 15px var(--sans)}
+#shareBar .go{background:#fff;color:#12161C;padding:0 16px}
+#shareBar .x{background:transparent;color:#fff;font-size:22px;padding:0 12px}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:95;display:none;align-items:center;
+  justify-content:center;flex-direction:column;gap:14px;font-weight:700;font-size:18px}
+#busy.on{display:flex}
+#busy i{width:38px;height:38px;border-radius:50%;border:4px solid #D5DEEE;border-top-color:var(--blue);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#lb{position:fixed;inset:0;background:#000;z-index:92;display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .bar{display:flex;gap:10px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top))}
+#lb .bar button{flex:1;min-height:50px;border-radius:12px;border:0;font:700 16px var(--sans);background:#fff}
+#lb .bar button.dng{background:#fff;color:var(--red)}
+#lb .bar button.dng.armed{background:var(--red);color:#fff}
+#lb img{flex:1;min-height:0;width:100%;object-fit:contain}
+
+/* ---------- document ---------- */
+#doc{position:fixed;inset:0;z-index:60;background:#CDD1D8;display:none;flex-direction:column}
+#doc.on{display:flex}
+#docTop{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line)}
+#docTop .hb{padding:0 14px}
+#docTop .sp{flex:1}
+#docTop .hb.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#docScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
+#saved{max-width:794px;margin:0 auto 12px;background:#DDF3E6;color:#0C6B34;border-radius:14px;padding:13px 16px;
+  font-weight:700;display:flex;align-items:center;gap:12px}
+#saved span{flex:1}
+#saved button{min-height:44px;border-radius:11px;border:0;background:#12A150;color:#fff;font:700 15px var(--sans);padding:0 16px}
+.page{background:#fff;max-width:794px;margin:0 auto;padding:34px 38px;box-shadow:0 2px 14px rgba(0,0,0,.18);
+  color:#12161C;font-size:14.5px;line-height:1.5}
+.d-h{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--blue);padding-bottom:14px;margin-bottom:6px}
+.d-co b{display:block;font-size:24px;color:var(--blue);letter-spacing:-.4px}
+.d-co span{display:block;color:#4B5563;font-size:12.5px}
+.d-ti{text-align:right}
+.d-ti b{display:block;font-size:17px;letter-spacing:.5px}
+.d-ti span{color:#4B5563;font-size:13px}
+.d-sec{margin:24px 0 9px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--blue);font-weight:800;
+  border-bottom:1px solid #D9E1EE;padding-bottom:5px}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px}
+.kv span{display:block;color:#6B7280;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.kv b{font-weight:600}
+.d-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.d-tiles div{background:#F3F6FB;border-radius:10px;padding:10px 12px;text-align:center}
+.d-tiles b{display:block;font-size:20px;color:var(--blue)}
+.d-tiles span{font-size:12px;color:#4B5563}
+.d-al{background:#FFF4E0;border-left:4px solid #E09A1F;padding:8px 12px;border-radius:6px;margin:8px 0;font-weight:600;color:#6B4200}
+.d-room{margin:12px 0;padding:12px 14px;border:1px solid #DDE3EC;border-radius:10px;break-inside:avoid}
+.d-room h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.d-room h4 em{font-style:normal;font-size:13.5px;color:var(--blue);font-weight:700;white-space:nowrap}
+.d-tags{margin:4px 0;color:#1F2937}
+.d-tags span{display:inline-block;background:#EAF1FC;color:#174A96;border-radius:12px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px;font-weight:600}
+.d-ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.d-ph figure{margin:0;break-inside:avoid}
+.d-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.d-ph figcaption{font-size:11.5px;color:#4B5563;min-height:0;margin-top:2px}
+.d-plan{margin:10px 0;break-inside:avoid}
+.d-plan img{width:100%;display:block;border:1px solid #DDE3EC;border-radius:6px}
+.d-plan p{margin:4px 0 0;font-weight:700;font-size:13px}
+table.d-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.d-t th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:#6B7280;border-bottom:1px solid #CBD3DF;padding:5px 6px}
+.d-t td{padding:6px;border-bottom:1px solid #EDF0F5}
+.d-t td.r,.d-t th.r{text-align:right}
+.d-ft{margin-top:26px;padding-top:10px;border-top:1px solid #D9E1EE;color:#6B7280;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+.st{display:inline-block;font-weight:700;border-radius:10px;padding:1px 9px;font-size:12.5px;background:#E8EAEE}
+.st.ok{background:#DDF3E6;color:#0C7A3B}.st.mid{background:#FFF0D6;color:#8A5200}.st.bad{background:#FBE0DD;color:#A8261D}
+.ed{white-space:pre-wrap;word-break:break-word}
+.ed:empty{display:none}
+.page.editing .ed{display:block;outline:1.5px dashed var(--blue);background:#F4F8FF;border-radius:6px;padding:5px 8px;min-height:32px;margin:4px 0}
+.page.editing .ed:empty::before{content:attr(data-ph);color:#9AA2AE}
+.docActs{max-width:794px;margin:14px auto 0}
+.d-opt.empty{display:none}
+.page.editing .d-opt.empty{display:block}
+
+/* ---------- impression / PDF ---------- */
+@media print{
+  html,body{background:#fff;height:auto;overflow:visible}
+  #app,#docTop,#saved,.docActs,#toast,#shareBar,#sheet,#sheetBg,#busy,#lb{display:none!important}
+  #doc{position:static;display:block!important;background:#fff}
+  #docScroll{overflow:visible;padding:0}
+  .page{box-shadow:none;max-width:none;padding:0}
+  @page{size:A4;margin:14mm}
+}
+@media (max-width:560px){
+  .row3{grid-template-columns:1fr 1fr}
+  .page{padding:22px 18px}
+  .d-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="hb" id="btnDossiers" data-act="dossiers" aria-label="Dossiers">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span id="nDoss" class="n" style="display:none">0</span>
+    </button>
+    <div id="title"><b id="titleTxt">Nouveau dossier</b><small id="status">&nbsp;</small></div>
+    <button class="hb" id="btnFin" data-act="terminer">Terminer</button>
+  </header>
+
+  <main id="main">
+    <section class="view on" id="v-client"></section>
+    <section class="view" id="v-pieces"></section>
+    <section class="view" id="v-travaux"></section>
+    <section class="view" id="v-plan">
+      <iframe id="planFrame" title="Plan 2D"></iframe>
+      <div id="planMissing">Le module de plan est introuvable.<br>Vérifie que <b>plan-2d-mts.html</b> est bien à côté de index.html.</div>
+    </section>
+    <section class="view" id="v-controle"></section>
+  </main>
+
+  <nav id="tabs">
+    <button class="tab on" data-act="tab" data-tab="client">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      <span>Client</span><i class="dot" id="dot-client"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="pieces">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h9V3M12 12v9"/></svg>
+      <span>Pièces</span><i class="dot" id="dot-pieces"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="travaux">
+      <svg viewBox="0 0 24 24"><path d="M14 4l6 6-4 4-6-6zM11 9L4 16v4h4l7-7"/></svg>
+      <span>Travaux</span><i class="dot" id="dot-travaux" hidden></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="plan">
+      <svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>
+      <span>Plan</span><i class="dot" id="dot-plan"></i>
+    </button>
+    <button class="tab" data-act="tab" data-tab="controle">
+      <svg viewBox="0 0 24 24"><path d="M4 7l2 2 3-3M4 17l2 2 3-3M12 8h8M12 18h8"/></svg>
+      <span>Contrôle</span><i class="dot" id="dot-controle"></i>
+    </button>
+  </nav>
+</div>
+
+<div id="shareBar"><span id="shareTxt"></span><button class="go" data-act="sharePhotos">Enregistrer</button><button class="x" data-act="shareClose" aria-label="Fermer">×</button></div>
+<div id="toast"></div>
+<div id="busy"><i></i><div id="busyTxt">Patiente…</div></div>
+<div id="sheetBg" data-act="sheetClose"></div>
+<div id="sheet"></div>
+
+<div id="lb">
+  <div class="bar"><button data-act="lbClose">Fermer</button><button class="dng" id="lbDel" data-act="lbDel">Supprimer la photo</button></div>
+  <img id="lbImg" alt="">
+</div>
+
+<section id="doc">
+  <div id="docTop">
+    <button class="hb" data-act="docClose">‹ Fermer</button>
+    <div class="sp"></div>
+    <button class="hb" id="btnAnnoter" data-act="docEdit">✎ Annoter</button>
+    <button class="hb" data-act="docPrint">PDF / Imprimer</button>
+  </div>
+  <div id="docScroll">
+    <div id="saved"><span>✓ Dossier enregistré. L'appli est prête pour un nouveau client.</span><button data-act="docClose">Nouveau dossier</button></div>
+    <article class="page" id="docPage"></article>
+    <div class="docActs">
+      <button class="btn pri" data-act="docModify">Modifier le dossier (pièces, photos, plan…)</button>
+      <button class="btn dng" id="docDel" data-act="docDelete">Supprimer ce dossier</button>
+    </div>
+    <div style="height:40px"></div>
+  </div>
+</section>
+
+<input type="file" id="fileIn" accept="image/*" multiple style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   RÉGLAGES (à modifier si besoin)
+   ===================================================================== */
+const V='20261103a';                       /* change ce n° pour forcer le rechargement du plan */
+const ENTREPRISE={
+  nom:'MTS Rénovation',
+  ligne:'Rénovation tous corps d’état',
+  adresse:'4 rue Jacques Decour, 92150 Suresnes',
+  tel:'07 61 19 18 81',
+  mail:'contact@mtsrenovation.fr'
+};
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:NaN};
+const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fmtDate=v=>{ if(!v) return ''; const d=typeof v==='number'?new Date(v):new Date(v+'T12:00:00'); return isNaN(d)?'':d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); };
+function step(a,k){ if(a==null) return undefined; if(Array.isArray(a)&&!/^\d+$/.test(k)) return a.find(x=>x&&x.id===k); return a[k]; }
+function getPath(o,p){ return p.split('.').reduce(step,o); }
+function setPath(o,p,v){ const ks=p.split('.'); const last=ks.pop(); const t=ks.reduce(step,o); if(t==null) return; if(Array.isArray(t)&&!/^\d+$/.test(last)){ const i=t.findIndex(x=>x&&x.id===last); if(i>=0) t[i]=v; } else t[last]=v; }
+
+/* =====================================================================
+   STOCKAGE : IndexedDB (pas de limite de 5 Mo comme le localStorage)
+   draft = dossier en cours · arch = dossiers enregistrés · photos = images
+   ===================================================================== */
+const DB=(()=>{
+  let db=null;
+  function open(){
+    return new Promise((res,rej)=>{
+      if(db) return res(db);
+      const r=indexedDB.open('mts-renovation',1);
+      r.onupgradeneeded=()=>{ const d=r.result; d.createObjectStore('draft'); d.createObjectStore('arch',{keyPath:'id'}); d.createObjectStore('photos'); };
+      r.onsuccess=()=>{ db=r.result; db.onversionchange=()=>{db.close();db=null}; res(db); };
+      r.onerror=()=>rej(r.error);
+    });
+  }
+  function tx(store,mode,fn){
+    return open().then(d=>new Promise((res,rej)=>{
+      const t=d.transaction(store,mode); const s=t.objectStore(store); const rq=fn(s);
+      t.oncomplete=()=>res(rq?rq.result:undefined);
+      t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+    }));
+  }
+  return {
+    open,
+    get:(s,k)=>tx(s,'readonly',o=>o.get(k)),
+    put:(s,v,k)=>tx(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),
+    del:(s,k)=>tx(s,'readwrite',o=>o.delete(k)),
+    all:(s)=>tx(s,'readonly',o=>o.getAll()),
+    keys:(s)=>tx(s,'readonly',o=>o.getAllKeys())
+  };
+})();
+
+/* =====================================================================
+   MODÈLE DE DONNÉES
+   ===================================================================== */
+const CHECKS=[
+ ['Électricité',[['e1','Compteur / disjoncteur de branchement accessible'],['e2','Coupure générale fonctionnelle'],['e3','Tableau avec différentiels 30 mA'],['e4','Mise à la terre présente'],['e5','Installation ancienne (fusibles, fils tissu)'],['e6','Linky / compteur communicant']]],
+ ['Eau',[['w1','Vanne d’arrêt générale fonctionnelle'],['w2','Compteur d’eau accessible'],['w3','Pression d’eau correcte'],['w4','Chauffe-eau fonctionnel'],['w5','Canalisations plomb / fuites visibles'],['w6','Évacuations qui s’écoulent bien']]],
+ ['Gaz',[['g1','Robinet de coupure gaz fonctionnel'],['g2','Compteur gaz accessible'],['g3','Installation gaz conforme']]],
+ ['Chauffage / ventilation',[['c1','Chauffage fonctionnel'],['c2','VMC / aérations présentes'],['c3','Chaudière entretenue']]],
+ ['Bâti',[['b1','Traces d’humidité / moisissures'],['b2','Fissures visibles'],['b3','Murs porteurs concernés par les travaux']]],
+ ['Accès et chantier',[['a1','Ascenseur'],['a2','Stationnement possible devant'],['a3','Eau et électricité disponibles sur place'],['a4','Logement occupé pendant les travaux'],['a5','Accord copropriété / syndic nécessaire'],['a6','Parties communes à protéger']]]
+];
+const CHECK_LBL={}; CHECKS.forEach(([g,a])=>a.forEach(([k,l])=>{ CHECK_LBL[k]=l; }));
+const TECH=[['elec','Électricité'],['plomb','Plomberie'],['chauf','Chauffage']];
+const PROJETS=['Rénovation complète','Salle de bain','Cuisine','Électricité','Plomberie','Peinture','Sols','Cloisons','Isolation','Menuiseries','Maçonnerie','Chauffage','Climatisation','Extérieur / façade','Remise aux normes','Autre'];
+const DELAIS=['Urgent','Moins d’1 mois','1 à 3 mois','Plus de 3 mois'];
+const TYPES=['Appartement','Maison','Commerce','Autre'];
+const CHAUF=['Radiateurs électriques','Radiateurs eau','Plancher chauffant','Pompe à chaleur','Gaz individuel','Collectif'];
+const VERIFS=['Humidité / traces d’eau','Moisissures','Fissures','Menuiseries à changer','Isolation insuffisante','Sol abîmé','Électricité non conforme','Plomberie vétuste / fuite','Ventilation insuffisante'];
+const CONTR=['Pas d’ascenseur','Stationnement difficile','Autorisation copropriété','Mur porteur concerné','Accès compteurs / coupure eau','Horaires de travaux limités','Bien occupé pendant les travaux'];
+const ROOMS=['Entrée','Salon','Séjour','Cuisine','Chambre','Salle de bain','Salle d’eau','WC','Couloir','Bureau','Dressing','Buanderie','Cave','Garage','Balcon / Terrasse','Autre pièce'];
+const TAGS={
+  sdb:['Démolition','Plomberie','Électricité','Carrelage sol','Faïence murs','Douche','Baignoire','Meuble vasque','WC','Sèche-serviettes','Ventilation / VMC','Peinture','Faux plafond'],
+  cuisine:['Démolition','Plomberie','Électricité','Sol','Crédence / faïence','Peinture','Meubles / plan de travail','Hotte / ventilation','Évacuations','Éclairage'],
+  wc:['Démolition','Plomberie','WC suspendu','Carrelage','Peinture','Électricité'],
+  gen:['Démolition','Peinture murs','Peinture plafond','Sol','Plinthes','Électricité','Prises / éclairage','Cloisons / plâtrerie','Portes / fenêtres','Radiateurs','Isolation']
+};
+const TRADES=[
+ ['Démolition',[['Dépose sol','m²','S'],['Dépose faïence','m²','M'],['Dépose cloison','m²'],['Dépose faux plafond','m²','S'],['Dépose sanitaires',''],['Dépose cuisine',''],['Dépose revêtement mural','m²','M'],['Dépose menuiseries','u'],['Dépose radiateurs','u'],['Dépose ancienne installation électrique',''],['Piquage enduit / carrelage','m²'],['Dépose plinthes','ml'],['Évacuation gravats','']]],
+ ['Gros œuvre',[['Ouverture / percement dans mur','' ],['Ouverture mur porteur (IPN)',''],['Création de baie',''],['Rebouchage de baie / porte',''],['Montage cloison (briques, carreaux)','m²'],['Chape','m²','S'],['Dalle béton','m²'],['Reprise de fissures','ml'],['Linteau','u'],['Saignées','ml'],['Rebouchage / scellements',''],['Enduit façade / mur','m²']]],
+ ['Plomberie',[['Point d’eau (alim. + évac.)','u'],['Robinet d’arrêt','u'],['Douche',''],['Receveur de douche',''],['Paroi de douche',''],['Colonne / robinetterie douche',''],['Baignoire',''],['Meuble vasque',''],['Lavabo',''],['Mitigeur','u'],['WC',''],['WC suspendu',''],['WC broyeur',''],['Bidet',''],['Évier / robinetterie',''],['Chauffe-eau',''],['Ballon thermodynamique',''],['Attente lave-linge',''],['Attente lave-vaisselle',''],['Alimentation PER / cuivre','ml'],['Évacuation PVC','ml'],['Réseau / colonne','ml'],['Réducteur de pression',''],['Adoucisseur',''],['Pompe de relevage','']]],
+ ['Électricité',[['Prise simple','u'],['Prise double','u'],['Prise triple','u'],['Prise RJ45','u'],['Prise TV / antenne','u'],['Interrupteur','u'],['Va-et-vient','u'],['Point lumineux','u'],['Spot encastré','u'],['Applique','u'],['Circuit dédié (32A, four…)','u'],['Prise 20A / 32A','u'],['Tableau',''],['Mise aux normes',''],['Ventilation / VMC',''],['Hotte',''],['Radiateur électrique (alim.)','u'],['Sèche-serviettes (alim.)','u'],['Volet roulant électrique (alim.)','u'],['Détecteur de fumée','u'],['Interphone / visiophone',''],['Sonnette',''],['Éclairage extérieur','u'],['Borne de recharge véhicule',''],['Parafoudre',''],['Liaison équipotentielle / terre',''],['Goulotte / gaine','ml'],['Consuel','']]],
+ ['Plâtrerie',[['Cloison','m²'],['Faux plafond','m²','S'],['Plafond BA13','m²','S'],['Doublage / isolation','m²','M'],['Isolation phonique','m²'],['Isolation combles','m²'],['Isolation plancher','m²','S'],['Enduit murs','m²','M'],['Enduit plafond','m²','S'],['Plaque hydrofuge (pièce humide)','m²'],['Bandes / joints / finitions','m²'],['Coffrage / habillage','ml'],['Corniche','ml'],['Niche / étagère placo','u'],['Trappe de visite','u']]],
+ ['Peinture',[['Murs','m²','M'],['Plafond','m²','S'],['Boiseries','ml'],['Portes','u'],['Radiateurs','u'],['Volets','u'],['Toile de verre','m²','M'],['Papier peint','m²','M'],['Dépose papier peint','m²','M'],['Ponçage / décapage','m²'],['Lasure / vernis','m²'],['Escalier',''],['Peinture façade','m²']]],
+ ['Sol',[['Carrelage','m²','S'],['Carrelage grand format','m²','S'],['Parquet / stratifié','m²','S'],['Parquet massif','m²','S'],['Vinyle / PVC','m²','S'],['Moquette','m²','S'],['Béton ciré','m²','S'],['Résine','m²','S'],['Ragréage','m²','S'],['Chape liquide','m²','S'],['Étanchéité sous carrelage','m²'],['Sous-couche phonique','m²','S'],['Ponçage / vitrification parquet','m²','S'],['Plinthes','ml'],['Barre de seuil','u'],['Nez de marche','u']]],
+ ['Faïence',[['Murs','m²','M'],['Crédence','m²'],['Mosaïque','m²'],['Niche carrelée','u'],['Étanchéité douche (SPEC)','m²'],['Profilés / cornières','ml'],['Joints','']]],
+ ['Menuiserie',[['Porte intérieure','u'],['Porte coulissante','u'],['Porte à galandage','u'],['Bloc-porte','u'],['Porte d’entrée',''],['Porte blindée',''],['Fenêtre','u'],['Porte-fenêtre','u'],['Baie coulissante','u'],['Fenêtre de toit','u'],['Remplacement vitrage','u'],['Volet roulant','u'],['Volet battant','u'],['Store','u'],['Placard / dressing',''],['Escalier',''],['Garde-corps','ml'],['Habillage / chambranle','ml'],['Plan de travail','ml'],['Meubles cuisine','ml'],['Étagères / agencement','ml']]],
+ ['Cuisine',[['Cuisine complète (pose)',''],['Meubles bas / hauts','ml'],['Plan de travail','ml'],['Évier + robinetterie',''],['Électroménager encastrable','u'],['Hotte',''],['Crédence','ml'],['Îlot / table','']]],
+ ['Chauffage',[['Radiateur','u'],['Radiateur électrique','u'],['Sèche-serviettes','u'],['Chaudière',''],['Pompe à chaleur',''],['Plancher chauffant','m²','S'],['Thermostat',''],['Poêle / cheminée',''],['Désembouage / purge','']]],
+ ['Ventilation / Clim',[['VMC simple flux',''],['VMC double flux',''],['Bouche d’extraction','u'],['Climatisation split','u'],['Climatisation gainable',''],['Détalonnage de porte','u'],['Conduit hotte','ml']]],
+ ['Sécurité',[['Serrure / cylindre','u'],['Alarme',''],['Digicode / interphone',''],['Détecteur de fumée','u'],['Garde-corps','ml']]],
+ ['Extérieur / façade',[['Ravalement','m²'],['Isolation extérieure (ITE)','m²'],['Toiture / étanchéité','m²'],['Terrasse / balcon','m²'],['Clôture / portail','ml'],['Gouttières','ml'],['Nettoyage haute pression','m²']]],
+ ['Divers',[['Nettoyage fin de chantier',''],['Protection parties communes',''],['Déplacement / stockage mobilier',''],['Échafaudage',''],['Location benne',''],['Diagnostics (amiante, plomb, élec.)',''],['Autorisation / déclaration préalable',''],['Coordination du chantier (TCE)','']]]
+];
+
+/* ---- détails à renseigner pour chaque poste (dimensions, type, pose…) ---- */
+const OPTS={};
+(function(){
+  const D=(k,g)=>{ OPTS[k]=g; };
+  const FOURN=['Fourni par client','Fourni par MTS'];
+  D('Plomberie : Receveur de douche',[['Dimensions',['70×70','80×80','90×90','100×80','120×80','140×90','160×90']],['Type',['Extra-plat','Standard','À carreler (maçonné)']],['Remplace',['Baignoire','Douche existante','Création']],['Fourniture',FOURN]]);
+  D('Plomberie : Paroi de douche',[['Type',['Fixe','Porte pivotante','Coulissante','Walk-in']],['Largeur',['80 cm','90 cm','100 cm','120 cm','140 cm']],['Profilé',['Chrome','Noir','Sans profilé']],['Fourniture',FOURN]]);
+  D('Plomberie : Douche',[['Type',['Receveur','À l’italienne','Existante conservée']],['Fourniture',FOURN]]);
+  D('Plomberie : Colonne / robinetterie douche',[['Type',['Encastrée','Apparente thermostatique','Colonne avec douchette']],['Fourniture',FOURN]]);
+  D('Plomberie : Baignoire',[['Dimensions',['150×70','160×70','170×70','170×75','180×80']],['Type',['Acrylique','Acier','Îlot']],['Projet',['Remplacement','Création','Transformée en douche']],['Fourniture',FOURN]]);
+  D('Plomberie : Meuble vasque',[['Largeur',['60 cm','70 cm','80 cm','100 cm','120 cm','140 cm']],['Pose',['Suspendu','Sur pieds / posé']],['Vasques',['Simple','Double']],['Plan',['Plan vasque intégré','Vasque à poser','Encastrée']],['Accessoires',['Sans','Miroir','Miroir lumineux','Colonne']],['Fourniture',FOURN]]);
+  D('Plomberie : Lavabo',[['Type',['Sur colonne','Suspendu','Sur plan','Lave-mains']],['Fourniture',FOURN]]);
+  D('Plomberie : WC',[['Type',['Posé','Sortie horizontale','Sortie verticale','Sortie au sol']],['Fourniture',FOURN]]);
+  D('Plomberie : WC suspendu',[['Bâti-support',['À installer','Existant conservé']],['Commande',['Plaque double touche','Autre']],['Fourniture',FOURN]]);
+  D('Plomberie : WC broyeur',[['Modèle',['Standard','Avec lavabo']]]);
+  D('Plomberie : Chauffe-eau',[['Capacité',['30 L','50 L','75 L','100 L','150 L','200 L','250 L','300 L']],['Type',['Électrique vertical','Électrique horizontal','Thermodynamique','Gaz instantané','Gaz accumulation']],['Pose',['Au sol','Mural']],['Emplacement',['Cuisine','Salle de bain','WC','Cellier','Placard']],['Fourniture',FOURN]]);
+  D('Plomberie : Ballon thermodynamique',[['Capacité',['200 L','250 L','270 L','300 L']],['Pose',['Au sol','Mural']]]);
+  D('Plomberie : Mitigeur',[['Pour',['Lavabo','Bidet','Évier','Douche','Bain']],['Finition',['Chrome','Noir','Inox']]]);
+  D('Plomberie : Évier / robinetterie',[['Cuve',['1 bac','1,5 bac','2 bacs','Avec égouttoir']],['Largeur',['60 cm','80 cm','100 cm','120 cm']],['Pose',['Encastré','Sous plan']],['Robinet',['Mitigeur','Douchette extractible','Osmoseur']]]);
+  D('Plomberie : Alimentation PER / cuivre',[['Matériau',['PER','Multicouche','Cuivre']],['Diamètre',['12','14','16','20']]]);
+  D('Plomberie : Évacuation PVC',[['Diamètre',['32','40','50','100']]]);
+  D('Électricité : Prise simple',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Prise double',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Prise triple',[['Pose',['Encastrée','Saillie']],['Hauteur',['Standard (30 cm)','Plan de travail (110 cm)','PMR']]]);
+  D('Électricité : Point lumineux',[['Type',['Plafonnier DCL','Applique','Suspension','Rail']]]);
+  D('Électricité : Spot encastré',[['Type',['LED fixe','LED orientable','Étanche IP65 (SDB)']],['Alimentation',['230 V','12 V + transfo']]]);
+  D('Électricité : Circuit dédié (32A, four…)',[['Appareil',['Four','Plaque de cuisson','Lave-linge','Lave-vaisselle','Sèche-linge','Chauffe-eau','Climatisation','Borne VE']]]);
+  D('Électricité : Tableau',[['Projet',['Remplacement complet','Extension / complément']],['Rangées',['2','3','4']]]);
+  D('Électricité : Hotte',[['Type',['Recyclage','Évacuation extérieure','Îlot','Intégrée']]]);
+  D('Électricité : Ventilation / VMC',[['Type',['Autoréglable','Hygro A','Hygro B']]]);
+  D('Électricité : Volet roulant électrique (alim.)',[['Commande',['Filaire','Radio','Solaire']]]);
+  D('Plâtrerie : Cloison',[['Épaisseur',['70 mm','72 mm','98 mm']],['Type',['Standard','Hydrofuge','Phonique','Coupe-feu']],['Peau',['Simple','Double']],['Isolant',['Avec laine','Sans']]]);
+  D('Plâtrerie : Faux plafond',[['Type',['BA13 fixe','Suspendu démontable','Staff']],['Isolation',['Avec laine','Sans']]]);
+  D('Plâtrerie : Plafond BA13',[['Type',['Standard','Hydrofuge']]]);
+  D('Plâtrerie : Doublage / isolation',[['Épaisseur',['10 cm','13 cm','16 cm']],['Type',['BA13 + polystyrène','Laine de verre + BA13','Laine de roche']]]);
+  D('Plâtrerie : Isolation combles',[['Type',['Soufflée','Rouleaux','Panneaux']],['Épaisseur',['20 cm','30 cm','40 cm']]]);
+  D('Peinture : Murs',[['Finition',['Mat','Satin','Velours']],['Teinte',['Blanc','Une couleur','Plusieurs couleurs']],['Support',['Neuf','Existant propre','Abîmé','Papier peint à enlever']]]);
+  D('Peinture : Plafond',[['Finition',['Mat blanc','Satin']],['Support',['Neuf','Existant propre','Abîmé','Traces d’humidité']]]);
+  D('Peinture : Papier peint',[['Type',['Intissé','Vinyle','Panoramique']],['Fourniture',FOURN]]);
+  D('Peinture : Boiseries',[['Finition',['Satin','Brillant','Laqué']]]);
+  D('Sol : Carrelage',[['Format',['30×30','45×45','60×60','60×120','80×80','120×120']],['Pose',['Droite','Diagonale','Décalée']],['Joint',['2 mm','3 mm','5 mm']],['Fourniture',FOURN]]);
+  D('Sol : Carrelage grand format',[['Format',['60×120','80×80','100×100','120×120','120×240']],['Pose',['Droite','Décalée','Diagonale']],['Fourniture',FOURN]]);
+  D('Sol : Parquet / stratifié',[['Type',['Stratifié','Contrecollé','Vinyle clipsable']],['Pose',['Flottante','Collée','Clouée']],['Fourniture',FOURN]]);
+  D('Sol : Parquet massif',[['Pose',['Collée','Clouée sur lambourdes']],['Finition',['Brut à vitrifier','Prévernis']],['Fourniture',FOURN]]);
+  D('Sol : Vinyle / PVC',[['Type',['Lames clipsables','Dalles','Rouleau soudé']],['Fourniture',FOURN]]);
+  D('Sol : Ragréage',[['Épaisseur',['< 3 mm','3 à 5 mm','> 5 mm (autolissant)']]]);
+  D('Sol : Chape liquide',[['Épaisseur',['4–5 cm','6–8 cm']]]);
+  D('Sol : Plinthes',[['Hauteur',['7 cm','10 cm','12 cm','15 cm']],['Matière',['MDF prépeint','Bois','Carrelage','PVC']]]);
+  D('Faïence : Murs',[['Format',['10×10','20×20','30×60','60×60','Métro 7,5×15']],['Hauteur',['Mi-hauteur (1,2 m)','2,2 m','Sol-plafond']],['Pose',['Droite','Décalée','Chevrons']],['Fourniture',FOURN]]);
+  D('Faïence : Crédence',[['Matière',['Faïence','Verre','Inox','Stratifié']],['Hauteur',['45 cm','60 cm']]]);
+  D('Faïence : Mosaïque',[['Où',['Mur','Sol de douche','Niche']]]);
+  D('Faïence : Étanchéité douche (SPEC)',[['Type',['Natte','Résine liquide (SPEC)']]]);
+  D('Menuiserie : Porte intérieure',[['Largeur',['63 cm','73 cm','83 cm','93 cm']],['Ouverture',['Poussant droit','Poussant gauche','Tirant droit','Tirant gauche']],['Type',['Alvéolaire','Pleine','Vitrée']],['Finition',['Prépeinte','Stratifiée','Chêne']],['Fourniture',FOURN]]);
+  D('Menuiserie : Porte coulissante',[['Largeur',['73 cm','83 cm','93 cm']],['Pose',['Rail en applique','À galandage']]]);
+  D('Menuiserie : Porte à galandage',[['Largeur',['73 cm','83 cm','93 cm']]]);
+  D('Menuiserie : Porte d’entrée',[['Type',['Standard','Blindée','Isolante']],['Largeur',['83 cm','90 cm','93 cm']],['Fourniture',FOURN]]);
+  D('Menuiserie : Fenêtre',[['Dimensions',['100×125','120×125','140×125','Sur mesure']],['Matériau',['PVC','Alu','Bois','Mixte bois-alu']],['Ouverture',['1 vantail','2 vantaux','Oscillo-battant','Fixe']],['Vitrage',['Double','Triple','Phonique']],['Fourniture',FOURN]]);
+  D('Menuiserie : Porte-fenêtre',[['Dimensions',['90×215','140×215','180×215','Sur mesure']],['Matériau',['PVC','Alu','Bois']],['Ouverture',['1 vantail','2 vantaux','Oscillo-battant']],['Vitrage',['Double','Triple','Phonique']]]);
+  D('Menuiserie : Baie coulissante',[['Largeur',['200 cm','240 cm','300 cm','Sur mesure']],['Matériau',['PVC','Alu']]]);
+  D('Menuiserie : Volet roulant',[['Commande',['Sangle','Manivelle','Électrique filaire','Radio','Solaire']],['Type',['Rénovation (extérieur)','Coffre tunnel','Intégré']]]);
+  D('Menuiserie : Placard / dressing',[['Largeur',['100 cm','150 cm','200 cm','250 cm','300 cm']],['Portes',['Coulissantes','Battantes','Sans porte']],['Intérieur',['Étagères','Penderie','Complet']]]);
+  D('Menuiserie : Escalier',[['Type',['Droit','Quart tournant','Hélicoïdal']],['Matière',['Bois','Métal','Béton']],['Projet',['Rénovation','Remplacement']]]);
+  D('Menuiserie : Plan de travail',[['Matière',['Stratifié','Bois massif','Quartz','Granit','Céramique']],['Épaisseur',['3 cm','4 cm','Autre']]]);
+  D('Cuisine : Cuisine complète (pose)',[['Forme',['Linéaire','En L','En U','Avec îlot']],['Longueur',['2 m','3 m','4 m','> 4 m']],['Fourniture',FOURN]]);
+  D('Cuisine : Plan de travail',[['Matière',['Stratifié','Bois massif','Quartz','Granit','Céramique']]]);
+  D('Cuisine : Électroménager encastrable',[['Quoi',['Four','Plaque','Lave-vaisselle','Réfrigérateur','Micro-ondes']]]);
+  D('Cuisine : Hotte',[['Type',['Recyclage','Évacuation extérieure','Îlot','Intégrée']]]);
+  D('Chauffage : Radiateur',[['Type',['Eau chaude','Électrique inertie','Électrique rayonnant','Fonte conservée']],['Projet',['Remplacement','Création','Dépose seule']]]);
+  D('Chauffage : Sèche-serviettes',[['Type',['Électrique','Eau chaude','Mixte']],['Taille',['80×50','120×50','150×50','180×60']],['Fourniture',FOURN]]);
+  D('Chauffage : Chaudière',[['Type',['Gaz condensation','Gaz basse température','Fioul','Électrique']],['Pose',['Murale','Au sol']],['Fonction',['Chauffage seul','Mixte (eau chaude)']],['Puissance',['24 kW','28 kW','35 kW']]]);
+  D('Chauffage : Pompe à chaleur',[['Type',['Air / eau','Air / air','Géothermie']]]);
+  D('Chauffage : Plancher chauffant',[['Type',['Hydraulique','Électrique']]]);
+  D('Ventilation / Clim : VMC simple flux',[['Type',['Autoréglable','Hygro A','Hygro B']]]);
+  D('Ventilation / Clim : Climatisation split',[['Config',['Mono-split','Bi-split','Tri-split']],['Puissance',['2,5 kW','3,5 kW','5 kW','7 kW']],['Unité ext.',['Balcon','Façade','Toit','Sol']]]);
+  D('Démolition : Dépose sol',[['Type',['Carrelage','Parquet','Moquette','Lino / PVC','Chape à piquer']]]);
+  D('Démolition : Dépose faïence',[['Type',['Faïence seule','Avec enduit / support']]]);
+  D('Démolition : Dépose sanitaires',[['Quoi',['Baignoire','Receveur','WC','Vasque / meuble','Bidet','Tout']]]);
+  D('Démolition : Dépose cloison',[['Type',['Placo','Briques','Carreaux de plâtre','Béton']]]);
+  D('Démolition : Évacuation gravats',[['Moyen',['Sacs','Benne 3 m³','Benne 8 m³','Camion']],['Accès',['RDC','Ascenseur','Escaliers sans ascenseur']]]);
+  D('Gros œuvre : Ouverture mur porteur (IPN)',[['Largeur',['1 m','1,5 m','2 m','2,5 m','3 m']],['Support',['IPN','Poutre béton','Linteau']]]);
+  D('Gros œuvre : Ouverture / percement dans mur',[['Largeur',['< 1 m','1 à 1,5 m','1,5 à 2 m','> 2 m']],['Mur',['Cloison','Porteur','Béton armé']]]);
+  D('Gros œuvre : Création de baie',[['Type',['Porte','Fenêtre','Porte-fenêtre']],['Mur',['Cloison','Porteur','Béton armé']]]);
+  D('Gros œuvre : Chape',[['Épaisseur',['4–5 cm','6–8 cm']]]);
+  D('Divers : Échafaudage',[['Hauteur',['R+1','R+2','R+3','R+4 ou plus']]]);
+  D('Extérieur / façade : Ravalement',[['Type',['Nettoyage','Enduit','Peinture','Enduit + peinture']]]);
+  D('Extérieur / façade : Isolation extérieure (ITE)',[['Isolant',['Polystyrène','Laine de roche']],['Épaisseur',['10 cm','14 cm','16 cm','20 cm']]]);
+})();
+const ITEM={}; TRADES.forEach(([t,a])=>a.forEach(([l,u,pre])=>{ ITEM[t+' : '+l]={u:u||'',pre:pre||''}; }));
+function tradesFor(nom){
+  const n=String(nom).toLowerCase();
+  let first=[];
+  if(/salle de bain|sdb|salle d.eau|douche|wc|toilette/.test(n)) first=['Démolition','Plomberie','Faïence','Sol','Électricité'];
+  else if(/cuisine/.test(n)) first=['Démolition','Cuisine','Plomberie','Électricité','Faïence'];
+  const a=TRADES.filter(t=>first.includes(t[0])).sort((x,y)=>first.indexOf(x[0])-first.indexOf(y[0]));
+  return a.concat(TRADES.filter(t=>!first.includes(t[0])));
+}
+function tagsFor(nom){
+  const n=String(nom).toLowerCase();
+  if(/salle de bain|sdb|salle d.eau|douche/.test(n)) return TAGS.sdb;
+  if(/cuisine/.test(n)) return TAGS.cuisine;
+  if(/^wc|toilette/.test(n)) return TAGS.wc;
+  return TAGS.gen;
+}
+const newTech=()=>({etat:'',note:'',photos:[],type:''});
+function newDossier(){
+  return {
+    id:uid(), created:Date.now(), updated:Date.now(), statut:'', termine:0,
+    client:{nom:'',tel:'',email:'',adresse:'',date:todayISO(),budget:'',delai:'',projets:[],type:'',annee:'',etage:'',surface:''},
+    photos:[], pieces:[],
+    tech:{elec:newTech(),plomb:newTech(),chauf:newTech()},
+    verifs:[], contraintes:[], lots:{}, checks:{}, notes:'', remarques:'', legendes:{},
+    plan:null, planImages:[], surfaces:[]
+  };
+}
+function newRoom(nom){ return {id:uid(),nom:nom,L:'',l:'',H:'',m2:'',etat:'',travaux:[],qte:{},det:{},note:'',photos:[]}; }
+function normalize(d){
+  const b=newDossier(); const o=Object.assign(b,d);
+  o.client=Object.assign(newDossier().client,d.client||{});
+  o.tech={}; TECH.forEach(([k])=>{ o.tech[k]=Object.assign(newTech(),(d.tech||{})[k]||{}); });
+  ['photos','pieces','verifs','contraintes','planImages','surfaces'].forEach(k=>{ if(!Array.isArray(o[k])) o[k]=[]; });
+  o.pieces=o.pieces.map(p=>{ const r=Object.assign(newRoom(''),p); if(!r.qte||typeof r.qte!=='object') r.qte={}; if(!r.det||typeof r.det!=='object') r.det={}; return r; });
+  if(!o.legendes||typeof o.legendes!=='object') o.legendes={};
+  if(!o.lots||typeof o.lots!=='object') o.lots={};
+  if(!o.checks||typeof o.checks!=='object') o.checks={};
+  return o;
+}
+const surface=p=>{ const L=num(p.L),l=num(p.l); if(L>0&&l>0) return L*l; const m=num(p.m2); return m>0?m:0; };
+const murs=p=>{ const L=num(p.L),l=num(p.l); if(!(L>0&&l>0)) return 0; const H=num(p.H); return 2*(L+l)*(H>0?H:2.5); };
+const planCount=p=>p&&p.plans?p.plans.reduce((n,x)=>n+(x.els?x.els.length:0),0):0;
+function photoIds(d){
+  const s=new Set();
+  d.photos.forEach(i=>s.add(i)); d.pieces.forEach(p=>p.photos.forEach(i=>s.add(i)));
+  TECH.forEach(([k])=>d.tech[k].photos.forEach(i=>s.add(i)));
+  d.planImages.forEach(x=>s.add(x.id));
+  return s;
+}
+const countPhotos=d=>{ let n=d.photos.length; d.pieces.forEach(p=>n+=p.photos.length); TECH.forEach(([k])=>n+=d.tech[k].photos.length); return n; };
+function isEmpty(d){
+  const c=d.client;
+  if(c.nom||c.tel||c.email||c.adresse||c.annee||c.etage||c.surface||c.budget||c.delai||c.type||c.projets.length) return false;
+  if(d.pieces.length||d.photos.length||d.notes||d.remarques||d.verifs.length||d.contraintes.length) return false;
+  for(const [k] of TECH){ const t=d.tech[k]; if(t.etat||t.note||t.type||t.photos.length) return false; }
+  if(d.lots&&Object.values(d.lots).some(x=>x&&x.on)) return false;
+  return !planCount(d.plan);
+}
+function alertesAnnee(a){
+  const y=parseInt(a,10), out=[];
+  if(y>1000){
+    if(y<1949) out.push('Construit avant 1949 : risque de plomb (peintures) à signaler au client.');
+    if(y<1998) out.push('Construit avant 1998 : risque d’amiante, repérage à prévoir avant travaux.');
+  }
+  return out;
+}
+
+/* =====================================================================
+   ÉTAT
+   ===================================================================== */
+let D=null;                 /* dossier en cours */
+let tab='client';
+let openRoom=null;
+let viewDoc=null;           /* dossier affiché dans le document */
+let docEditing=false;
+let planReady=false;
+let lastPlanStr='';
+let photoTarget=null;
+let pendingShare=[];
+const urlCache={};
+
+/* =====================================================================
+   MESSAGES
+   ===================================================================== */
+let toastT=null;
+function toast(t,ms){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>{e.style.display='none'},ms||2200); }
+function busy(on,t){ $('#busy').classList.toggle('on',!!on); if(t) $('#busyTxt').textContent=t; }
+function setStatus(t,err){ const s=$('#status'); s.textContent=t; s.className=err?'err':''; }
+function titleUpdate(){ const n=D.client.nom.trim(); $('#titleTxt').textContent=n||'Nouveau dossier'; }
+function twoTap(el,fn){
+  if(el.classList.contains('armed')){ clearTimeout(el._t); el.classList.remove('armed'); fn(); return; }
+  el.classList.add('armed'); el._txt=el.textContent; el.textContent='Toucher encore pour confirmer';
+  el._t=setTimeout(()=>{ el.classList.remove('armed'); el.textContent=el._txt; },3000);
+}
+
+/* =====================================================================
+   SAUVEGARDE AUTOMATIQUE (à chaque modification, et quand on quitte)
+   ===================================================================== */
+let saveT=null, dirty=false;
+function saveSoon(now){ dirty=true; setStatus('Enregistrement…'); clearTimeout(saveT); saveT=setTimeout(doSave,now?0:450); }
+async function doSave(){
+  clearTimeout(saveT);
+  if(!dirty||!D) return;
+  dirty=false; D.updated=Date.now();
+  try{ await DB.put('draft',D,'cur'); setStatus('✓ Enregistré '+hhmm()+(D.client.adresse.trim()?' · '+D.client.adresse.trim().slice(0,32):'')); }
+  catch(e){ dirty=true; setStatus('⚠ Sauvegarde impossible',true); }
+}
+
+/* =====================================================================
+   PLAN (iframe) : l'appli reste la source de vérité
+   ===================================================================== */
+function planWin(){ try{ const w=$('#planFrame').contentWindow; return (w&&w.MTSPlan)?w:null; }catch(e){ return null; } }
+function planSnapshot(){
+  if(!planReady||!D) return;
+  try{
+    const w=planWin(); if(!w) return;
+    const s=JSON.stringify(w.MTSPlan.lire());
+    if(s!==lastPlanStr){ lastPlanStr=s; D.plan=JSON.parse(s); saveSoon(); updBadges(); }
+  }catch(e){}
+}
+function planLoad(){
+  try{
+    const w=planWin(); if(!w) return;
+    if(D.plan&&D.plan.plans&&D.plan.plans.length) w.MTSPlan.ecrire(clone(D.plan)); else w.MTSPlan.vider();
+    lastPlanStr=JSON.stringify(w.MTSPlan.lire());
+  }catch(e){}
+}
+
+/* =====================================================================
+   PHOTOS (compressées, stockées dans IndexedDB)
+   ===================================================================== */
+function compress(file,max,q){
+  max=max||1600; q=q||0.72;
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file); const img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth,h=img.naturalHeight; const k=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',q);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src=url;
+  });
+}
+async function photoURL(id){
+  if(urlCache[id]) return urlCache[id];
+  const b=await DB.get('photos',id); if(!b) return null;
+  return (urlCache[id]=URL.createObjectURL(b));
+}
+function hydrate(root){
+  $$('img[data-pid]',root).forEach(async im=>{
+    try{ const u=await photoURL(im.dataset.pid); if(u) im.src=u; }catch(e){}
+  });
+}
+async function addPhotos(files,key){
+  const arr=getPath(D,key); if(!Array.isArray(arr)||!files.length) return;
+  busy(true,'Enregistrement des photos…');
+  const ok=[];
+  for(const f of files){
+    try{ const b=await compress(f); const id=uid(); await DB.put('photos',b,id); arr.push(id); ok.push(f); }
+    catch(e){ toast('Une photo n’a pas pu être lue'); }
+  }
+  busy(false);
+  if(ok.length){ saveSoon(true); renderCurrent(); updBadges(); queueShare(ok); }
+}
+/* Safari n'autorise le partage que sur un vrai appui : on propose donc un bouton */
+function shareEnabled(){ try{ return localStorage.getItem('mts_sharebar')!=='0'; }catch(e){ return true; } }
+function queueShare(files){
+  if(!shareEnabled()||!navigator.share||!navigator.canShare) return;
+  try{ if(!navigator.canShare({files})) return; }catch(e){ return; }
+  pendingShare=pendingShare.concat(files);
+  $('#shareTxt').textContent='📥 '+pendingShare.length+' photo'+(pendingShare.length>1?'s':'')+' à mettre dans Photos';
+  $('#shareBar').classList.add('on');
+}
+async function gc(){
+  try{
+    const keys=await DB.keys('photos');
+    const arch=await DB.all('arch');
+    const keep=photoIds(D);
+    arch.forEach(a=>photoIds(normalize(a)).forEach(i=>keep.add(i)));
+    for(const k of keys) if(!keep.has(k)){ await DB.del('photos',k); if(urlCache[k]){ URL.revokeObjectURL(urlCache[k]); delete urlCache[k]; } }
+  }catch(e){}
+}
+
+/* =====================================================================
+   VUES : Client · Pièces · Contrôle
+   ===================================================================== */
+const CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+
+function fIn(k,label,type,o){
+  o=o||{};
+  return '<div class="f"><label>'+label+'</label><input class="in" data-k="'+k+'" type="'+(type||'text')+'" value="'+esc(getPath(D,k))+'"'+
+    (o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.im?' inputmode="'+o.im+'"':'')+(o.ac?' autocomplete="'+o.ac+'"':'')+
+    (o.cap?' autocapitalize="'+o.cap+'"':'')+(o.nospell?' autocorrect="off" spellcheck="false"':'')+'></div>';
+}
+function chipsOne(k,opts){
+  const cur=getPath(D,k); const all=(cur&&!opts.includes(cur))?opts.concat([cur]):opts;
+  return '<div class="chips">'+all.map(o=>'<button class="chip'+(cur===o?' on':'')+'" data-act="one" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>';
+}
+function chipsMulti(k,opts){
+  const cur=getPath(D,k)||[]; const all=opts.concat(cur.filter(x=>!opts.includes(x)));
+  return '<div class="chips">'+all.map(o=>'<button class="chip'+(cur.includes(o)?' on':'')+'" data-act="multi" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>';
+}
+function seg(k,opts){
+  const cur=getPath(D,k);
+  return '<div class="seg">'+opts.map(o=>'<button data-act="one" data-k="'+k+'" data-v="'+esc(o[0])+'" data-t="'+o[1]+'" class="'+(cur===o[0]?'on':'')+'">'+esc(o[0])+'</button>').join('')+'</div>';
+}
+function photoGrid(k){
+  const ids=getPath(D,k)||[];
+  return '<div class="ph">'+ids.map(id=>'<button class="t" data-act="lb" data-k="'+k+'" data-id="'+id+'"><img data-pid="'+id+'" alt=""></button>').join('')+
+    '<button class="add" data-act="pick" data-k="'+k+'">'+CAM+'<span>Photo</span></button></div>';
+}
+
+/* ---------- 1. CLIENT ---------- */
+function vClient(){
+  const c=D.client;
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Client</h2>'+
+    fIn('client.nom','Nom du client *','text',{ph:'Dupont Jean',ac:'name',cap:'words'})+
+    fIn('client.tel','Téléphone *','tel',{ph:'06 12 34 56 78',ac:'tel',im:'tel'})+
+    fIn('client.adresse','Adresse du chantier *','text',{ph:'12 rue de Paris, 92150 Suresnes',ac:'street-address'})+
+    fIn('client.email','Email','email',{ph:'client@email.fr',ac:'email',nospell:1,cap:'none'})+
+    fIn('client.date','Date de la visite','date')+
+  '</div>'+
+  '<div class="card"><h2>Projet</h2>'+
+    '<div class="f"><label>Type de travaux</label>'+chipsMulti('client.projets',PROJETS)+'</div>'+
+    '<div class="f"><label>Délai souhaité</label>'+chipsOne('client.delai',DELAIS)+'</div>'+
+    fIn('client.budget','Budget du client (€)','text',{ph:'ex. 15000',im:'numeric'})+
+  '</div>'+
+  '<div class="card"><h2>Le bien</h2>'+
+    '<div class="f">'+chipsOne('client.type',TYPES)+'</div>'+
+    '<div class="row row2">'+fIn('client.etage','Étage','text',{ph:'3'})+fIn('client.surface','Surface (m²)','text',{im:'decimal',ph:'65'})+'</div>'+
+  '</div>'+
+  '<div class="card"><h2>Photos du bien</h2><p class="hint" style="margin:0 0 10px">Façade, entrée, compteurs, parties communes…</p>'+photoGrid('photos')+'</div>'+
+  '<div class="spacer"></div></div>';
+}
+
+/* ---------- 2. PIÈCES ---------- */
+function calcTxt(p){
+  const s=surface(p); if(!(s>0)) return '';
+  const m=murs(p);
+  return 'Sol : '+fmt(s)+' m²'+(m>0?'   ·   Murs ≈ '+fmt(m)+' m²':'');
+}
+function roomMeta(p){
+  const s=surface(p), bits=[];
+  bits.push(s>0?fmt(s)+' m²':'surface ?');
+  bits.push(p.photos.length+' photo'+(p.photos.length>1?'s':''));
+  if(p.travaux.length) bits.push(p.travaux.length+' travaux');
+  return bits.join(' · ');
+}
+let openTrades=new Set();
+function qLabel(p,v){
+  const it=ITEM[v], q=(p.qte||{})[v], lab=v.indexOf(' : ')>0?v.slice(v.indexOf(' : ')+3):v;
+  if(!it||!it.u||!q) return lab;
+  return lab+(it.u==='u'?' ×'+q:' · '+q+' '+it.u);
+}
+function itemsFor(t){ const x=TRADES.find(a=>a[0]===t); return x?x[1]:[]; }
+function detTxt(p,v){
+  const d=(p.det||{})[v]; if(!d) return ''; const a=[];
+  (OPTS[v]||[]).forEach(([g])=>{ if(d[g]) a.push(d[g]); }); if(d._n) a.push(d._n); return a.join(', ');
+}
+function tradesHTML(p){
+  const k='pieces.'+p.id+'.travaux', cur=p.travaux||[];
+  const known=new Set(); let h='<div class="trades">';
+  tradesFor(p.nom).forEach(([t,items])=>{
+    items.forEach(([l])=>known.add(t+' : '+l));
+    const selv=items.map(([l])=>t+' : '+l).filter(v=>cur.includes(v));
+    const key=p.id+'|'+t, open=openTrades.has(key);
+    h+='<div class="trade'+(open?' open':'')+(selv.length?' has':'')+'"><button class="trade-h" data-act="trade" data-key="'+esc(key)+'"><span>'+esc(t)+'</span>'+(selv.length?'<i class="cnt">'+selv.length+'</i>':'')+CHEV+'</button>';
+    if(open){
+      h+='<div class="trade-b"><div class="chips">'+items.map(([l])=>{ const v=t+' : '+l; return '<button class="chip'+(cur.includes(v)?' on':'')+'" data-act="multi" data-k="'+k+'" data-v="'+esc(v)+'">'+esc(l)+'</button>'; }).join('')+'</div>'+
+        selv.filter(v=>ITEM[v].u||OPTS[v]).map(v=>{
+          const u=ITEM[v].u, q=(p.qte||{})[v]||'', lab=v.slice(v.indexOf(' : ')+3), dt=(p.det||{})[v]||{};
+          let x='<div class="det"><div class="dh"><span class="ql">'+esc(lab)+'</span>'+
+            (u==='u'?'<button class="qb" data-act="qdec" data-room="'+p.id+'" data-v="'+esc(v)+'">−</button><b class="qn">'+esc(q||'1')+'</b><button class="qb" data-act="qinc" data-room="'+p.id+'" data-v="'+esc(v)+'">+</button>'
+                    :u?'<input class="in qi" inputmode="decimal" data-room="'+p.id+'" data-qv="'+esc(v)+'" value="'+esc(q)+'" placeholder="0"><span class="qu">'+u+'</span>':'')+'</div>';
+          (OPTS[v]||[]).forEach(([g,os])=>{
+            x+='<div class="dg"><label>'+esc(g)+'</label><div class="chips sm">'+os.map(o=>'<button class="chip'+(dt[g]===o?' on':'')+'" data-act="detOpt" data-room="'+p.id+'" data-v="'+esc(v)+'" data-g="'+esc(g)+'" data-o="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>';
+          });
+          if(OPTS[v]) x+='<input class="in dn" placeholder="Autre précision (dimensions exactes, marque…)" data-room="'+p.id+'" data-dv="'+esc(v)+'" value="'+esc(dt._n||'')+'">';
+          return x+'</div>'; }).join('')+
+        '</div>';
+    }
+    h+='</div>';
+  });
+  const other=cur.filter(x=>!known.has(x));
+  if(other.length) h+='<div class="trade open has"><div class="trade-h"><span>Autres</span><i class="cnt">'+other.length+'</i></div><div class="trade-b"><div class="chips">'+other.map(o=>'<button class="chip on" data-act="multi" data-k="'+k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div></div>';
+  return h+'</div>';
+}
+function roomHTML(p){
+  const open=openRoom===p.id;
+  const hasLl=num(p.L)>0&&num(p.l)>0;
+  const k='pieces.'+p.id+'.';
+  let h='<div class="room'+(open?' open':'')+'">'+
+    '<button class="room-h" data-act="room" data-id="'+p.id+'"><div class="ti"><b data-ti="'+p.id+'">'+esc(p.nom||'Pièce')+'</b><small data-meta="'+p.id+'">'+esc(roomMeta(p))+'</small></div>'+CHEV+'</button>';
+  if(open){
+    h+='<div class="room-b">'+
+    '<div class="f"><label>Nom de la pièce</label><input class="in" data-k="'+k+'nom" value="'+esc(p.nom)+'"></div>'+
+    '<div class="f'+(hasLl?' has-ll':'')+'" data-llwrap="'+p.id+'"><label>Dimensions (en mètres)</label>'+
+      '<div class="row row3">'+
+        '<input class="in" inputmode="decimal" placeholder="Longueur" data-k="'+k+'L" value="'+esc(p.L)+'">'+
+        '<input class="in" inputmode="decimal" placeholder="Largeur" data-k="'+k+'l" value="'+esc(p.l)+'">'+
+        '<input class="in" inputmode="decimal" placeholder="Haut. 2,5" data-k="'+k+'H" value="'+esc(p.H)+'">'+
+      '</div>'+
+      '<div class="m2d" style="margin-top:10px"><input class="in" inputmode="decimal" placeholder="ou surface directe (m²)" data-k="'+k+'m2" value="'+esc(p.m2)+'"></div>'+
+      '<div class="calc" data-calc="'+p.id+'">'+esc(calcTxt(p))+'</div>'+
+    '</div>'+
+    '<div class="f"><label>État actuel</label>'+seg(k+'etat',[['Bon','ok'],['Moyen','mid'],['À refaire','bad']])+'</div>'+
+    '<div class="f"><label>Travaux à prévoir <span style="font-weight:400">— ouvre un métier seulement s’il y a quelque chose à faire</span></label><div data-tags="'+p.id+'">'+tradesHTML(p)+'</div></div>'+
+    '<div class="f"><label>Note</label><textarea class="in" data-k="'+k+'note" placeholder="Demandes du client, remarques… (micro 🎤 du clavier pour dicter)">'+esc(p.note)+'</textarea></div>'+
+    '<div class="f"><label>Photos</label>'+photoGrid(k+'photos')+'</div>'+
+    '<div class="f"><button class="btn dng" data-act="delRoom" data-id="'+p.id+'">Supprimer cette pièce</button></div>'+
+    '</div>';
+  }
+  return h+'</div>';
+}
+function vPieces(){
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Ajouter une pièce</h2><div class="chips">'+
+    ROOMS.map(r=>'<button class="chip'+(r==='Autre pièce'?' add':'')+'" data-act="addroom" data-v="'+esc(r)+'">'+(r==='Autre pièce'?'＋ ':'')+esc(r)+'</button>').join('')+
+  '</div></div>'+
+  (D.pieces.length?D.pieces.map(roomHTML).join(''):'<div class="empty">Aucune pièce pour l’instant.<br>Touche une pièce ci-dessus au fil de la visite.</div>')+
+  '<div class="spacer"></div></div>';
+}
+
+function techCardHTML(){
+  return '<div class="card"><h2>État des installations</h2>'+
+  TECH.map(([k,l])=>
+    '<div class="f" style="margin-bottom:20px"><label style="color:var(--ink);font-size:17px">'+l+'</label>'+
+    seg('tech.'+k+'.etat',[['Neuf','ok'],['Bon','ok'],['Moyen','mid'],['À refaire','bad']])+
+    (k==='chauf'?'<div style="margin-top:10px">'+chipsOne('tech.chauf.type',CHAUF)+'</div>':'')+
+    '<textarea class="in" style="margin-top:10px;min-height:64px" data-k="tech.'+k+'.note" placeholder="Observations…">'+esc(D.tech[k].note)+'</textarea>'+
+    '<div style="margin-top:10px">'+photoGrid('tech.'+k+'.photos')+'</div></div>').join('')+
+  '</div>';
+}
+/* ---------- 4. CONTRÔLE ---------- */
+function vControle(){
+  return '<div class="wrap">'+
+  '<div class="card"><h2>Constats</h2>'+chipsMulti('verifs',VERIFS)+'</div>'+
+  '<div class="card"><h2>Contraintes du chantier</h2>'+chipsMulti('contraintes',CONTR)+'</div>'+
+  '<div class="card"><h2>Notes générales</h2><textarea class="in" style="min-height:140px" data-k="notes" placeholder="Tout ce qui ne rentre pas ailleurs…">'+esc(D.notes)+'</textarea></div>'+
+  '<div class="spacer"></div></div>';
+}
+
+const VIEWS={client:vClient,pieces:vPieces,travaux:()=>vTravaux(),controle:vControle};
+function renderTab(t,keep){
+  const el=$('#v-'+t); if(!el||!VIEWS[t]) return;
+  const st=keep?el.scrollTop:0;
+  el.innerHTML=VIEWS[t](); el.scrollTop=st; hydrate(el);
+}
+function renderCurrent(){ if(VIEWS[tab]) renderTab(tab,true); }
+function renderAll(){ Object.keys(VIEWS).forEach(t=>renderTab(t)); }
+
+function showTab(t){
+  if(tab==='plan'&&t!=='plan') planSnapshot();
+  tab=t;
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
+  $$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='plan'){
+    requestAnimationFrame(()=>{ const w=planWin(); const ok=w&&['afficher','ecrire','vider','images','lire'].every(f=>typeof w.MTSPlan[f]==='function');
+      const miss=$('#planMissing');
+      if(ok){ $('#planFrame').style.display=''; miss.style.display='none'; try{ w.MTSPlan.afficher(); }catch(e){} }
+      else { $('#planFrame').style.display='none'; miss.style.display='block';
+        miss.innerHTML=w?'Le fichier <b>plan-2d-mts.html</b> sur ton site est une <b>ancienne version</b>.<br>Remplace-le par le nouveau (les deux fichiers ensemble), puis recharge avec <b>?11</b> à la fin de l’adresse.':'Le module de plan est introuvable.<br>Vérifie que <b>plan-2d-mts.html</b> est bien à côté de index.html.'; } });
+  } else renderTab(t);
+}
+
+/* ---------- pastilles des onglets ---------- */
+function setDot(id,txt,cls){ const e=$('#dot-'+id); if(txt===null){ e.hidden=true; return; } e.hidden=false; e.textContent=txt; e.className='dot '+(cls||''); }
+function updBadges(){
+  const c=D.client, filled=[c.nom,c.tel,c.adresse].filter(x=>x.trim()).length;
+  setDot('client',filled===3?'✓':(filled>0?'!':null),filled===3?'ok':'warn');
+  setDot('pieces',D.pieces.length?String(D.pieces.length):null,'');
+  setDot('travaux',(Object.values(D.lots||{}).filter(x=>x&&x.on).length+TECH.filter(([k])=>D.tech[k].etat).length)||null,'');
+  setDot('plan',planCount(D.plan)?'✓':null,'ok');
+  let n=D.verifs.length+D.contraintes.length;
+  setDot('controle',n?String(n):null,'');
+}
+
+/* ---------- ce qu'il ne faut pas oublier ---------- */
+function manques(d){
+  const out=[], c=d.client;
+  if(!c.nom.trim()) out.push({req:1,tab:'client',txt:'Nom du client'});
+  if(!c.tel.trim()) out.push({req:1,tab:'client',txt:'Téléphone'});
+  if(!c.adresse.trim()) out.push({req:1,tab:'client',txt:'Adresse du chantier'});
+  if(!d.pieces.length) out.push({tab:'pieces',txt:'Aucune pièce ajoutée'});
+  d.pieces.forEach(p=>{
+    if(!(surface(p)>0)) out.push({tab:'pieces',room:p.id,txt:p.nom+' : surface'});
+    if(!p.photos.length) out.push({tab:'pieces',room:p.id,txt:p.nom+' : aucune photo'});
+    if(!p.travaux.length&&!p.note.trim()) out.push({tab:'pieces',room:p.id,txt:p.nom+' : travaux à prévoir'});
+  });
+  TECH.forEach(([k,l])=>{ if(!d.tech[k].etat) out.push({tab:'travaux',txt:'État de '+l.toLowerCase()}); });
+  if(!planCount(d.plan)) out.push({tab:'plan',txt:'Plan non dessiné'});
+  return out;
+}
+
+/* =====================================================================
+   5. TRAVAUX GLOBAUX : calculateurs par lot (base de chiffrage)
+   ===================================================================== */
+function lotCtx(){
+  const rooms=D.pieces; let sol=0, sdb=0, prises=0;
+  rooms.forEach(p=>{
+    const s=surface(p); if(s>0) sol+=s;
+    const n=String(p.nom).toLowerCase();
+    if(/salle de bain|sdb|salle d.eau|douche/.test(n)&&num(p.L)>0&&num(p.l)>0) sdb+=2*(num(p.L)+num(p.l));
+    prises+=/cuisine/.test(n)?6:/s[ée]jour|salon/.test(n)?5:/chambre|bureau/.test(n)?3:/salle/.test(n)?2:/wc|toilette|entr|couloir|dégag/.test(n)?1:2;
+  });
+  if(!(sol>0)&&num(D.client.surface)>0) sol=num(D.client.surface);
+  return {np:rooms.length, sol:sol, sdb:sdb, prises:prises};
+}
+const R2=x=>Math.round(x*100)/100;
+const YN=['Oui','Non'];
+const LOTS=[
+ {id:'peinture',titre:'Peinture appartement',ico:'🎨',champs:[
+   {k:'np',l:'Nombre de pièces',u:'',def:c=>c.np||''},
+   {k:'sol',l:'Surface au sol',u:'m²',def:c=>c.sol>0?R2(c.sol):''},
+   {k:'coef',l:'Coefficient murs (sol × coef)',u:'',def:()=>2.7,hint:'2,5 plafond bas · 2,7 standard · 3 sous-plafond haut / beaucoup de pièces'},
+   {k:'ouv',l:'Déduction portes / fenêtres',u:'%',def:()=>10},
+   {k:'plaf',l:'Plafonds à peindre',t:'chips',opts:YN,def:()=> 'Oui'},
+   {k:'couches',l:'Couches',t:'chips',opts:['1','2','3'],def:()=>'2'},
+   {k:'prep',l:'Préparation',t:'chips',opts:['Aucune','Légère (rebouchage)','Lourde (enduit complet)'],def:()=>'Légère (rebouchage)'},
+   {k:'portes',l:'Portes à peindre',u:'u',def:()=>0},
+   {k:'rad',l:'Radiateurs à peindre',u:'u',def:()=>0}],
+  calc:v=>{ const brut=v.sol*v.coef, net=brut*(1-v.ouv/100), pl=v.plaf==='Oui'?v.sol:0, tot=net+pl;
+    return [['Murs bruts',brut,'m²'],['Murs nets (ouvertures déduites)',net,'m²'],['Plafonds',pl,'m²'],['TOTAL à peindre',tot,'m²',1],['Surface appliquée ('+v.couches+' couche'+(v.couches>1?'s':'')+')',tot*v.couches,'m²'],
+      ['Préparation',v.prep,''],['Portes',v.portes,'u'],['Radiateurs',v.rad,'u']]; }},
+ {id:'sol',titre:'Revêtement de sol',ico:'🧱',champs:[
+   {k:'sol',l:'Surface au sol',u:'m²',def:c=>c.sol>0?R2(c.sol):''},
+   {k:'type',l:'Revêtement',t:'chips',opts:['Carrelage','Parquet','Stratifié','Vinyle / PVC','Moquette'],def:()=>''},
+   {k:'pertes',l:'Pertes / chutes',u:'%',def:()=>10,hint:'10 % droit · 15 % pose en diagonale ou chevrons'},
+   {k:'pl',l:'Plinthes (ml par m² de sol)',u:'',def:()=>1,hint:'≈ 1 ml par m² dans un appartement standard'},
+   {k:'depose',l:'Dépose de l’existant',t:'chips',opts:YN,def:()=>'Non'},
+   {k:'ragr',l:'Ragréage',t:'chips',opts:YN,def:()=>'Non'}],
+  calc:v=>[['Surface de sol',v.sol,'m²'],['À fournir (pertes incluses)',v.sol*(1+v.pertes/100),'m²',1],['Plinthes',v.sol*v.pl,'ml'],['Dépose',v.depose==='Oui'?v.sol:0,'m²'],['Ragréage',v.ragr==='Oui'?v.sol:0,'m²']]},
+ {id:'faience',titre:'Faïence salle de bain / WC',ico:'🛁',champs:[
+   {k:'per',l:'Périmètre des murs à carreler',u:'ml',def:c=>c.sdb>0?R2(c.sdb):'',hint:'Pré-rempli depuis tes salles de bain (L + l)'},
+   {k:'h',l:'Hauteur de faïence',u:'m',def:()=>2.2,hint:'2,2 m = hauteur de porte · 2,5 = sol-plafond'},
+   {k:'ouv',l:'À déduire (porte, fenêtre, baignoire…)',u:'m²',def:()=>2}],
+  calc:v=>[['Murs',v.per*v.h,'m²'],['À carreler (net)',Math.max(0,v.per*v.h-v.ouv),'m²',1],['Avec 10 % de chutes',Math.max(0,v.per*v.h-v.ouv)*1.1,'m²']]},
+ {id:'elec',titre:'Électricité',ico:'⚡',champs:[
+   {k:'ps',l:'Prise simple',t:'step',def:()=>0,hint:c=>'Estimation d’après tes pièces : ≈ '+(c.prises||0)+' prises (indicatif)'},
+   {k:'pd',l:'Prise double',t:'step',def:()=>0},
+   {k:'pt',l:'Prise triple',t:'step',def:()=>0},
+   {k:'rj',l:'Prise RJ45 / TV',t:'step',def:()=>0},
+   {k:'inter',l:'Interrupteur / va-et-vient',t:'step',def:c=>c.np||0},
+   {k:'lum',l:'Point lumineux / spot',t:'step',def:c=>c.np||0},
+   {k:'ded',l:'Circuit dédié (four, plaque, LL…)',t:'step',def:()=>0},
+   {k:'tab',l:'Tableau électrique',t:'chips',opts:['À remplacer','À compléter','Conforme'],def:()=>''}],
+  calc:v=>[['Prise simple',v.ps,'u'],['Prise double',v.pd,'u'],['Prise triple',v.pt,'u'],['TOTAL prises (appareillages)',v.ps+v.pd+v.pt,'u',1],['Socles à câbler',v.ps+2*v.pd+3*v.pt,'u'],['RJ45 / TV',v.rj,'u'],['Interrupteurs',v.inter,'u'],['Points lumineux',v.lum,'u'],['Circuits dédiés',v.ded,'u'],['Tableau',v.tab,'']]},
+ {id:'demol',titre:'Démolition / évacuation',ico:'🔨',champs:[
+   {k:'sol',l:'Dépose sols',u:'m²',def:()=>0},
+   {k:'faie',l:'Dépose faïence',u:'m²',def:()=>0},
+   {k:'clo',l:'Cloisons à abattre',u:'ml',def:()=>0},
+   {k:'h',l:'Hauteur cloisons',u:'m',def:()=>2.5},
+   {k:'benne',l:'Évacuation',t:'chips',opts:['Sacs','Benne 3 m³','Benne 8 m³','Camion'],def:()=>''}],
+  calc:v=>[['Dépose sols',v.sol,'m²'],['Dépose faïence',v.faie,'m²'],['Cloisons',v.clo*v.h,'m²'],['Évacuation',v.benne,'']]}
+];
+function lotState(id){ if(!D.lots) D.lots={}; return D.lots[id]||(D.lots[id]={on:false,f:{}}); }
+function lotVals(lot,st){
+  const c=lotCtx(), v={};
+  lot.champs.forEach(f=>{
+    const raw=(st.f||{})[f.k];
+    if(f.t==='chips'){ v[f.k]=(raw!==undefined&&raw!=='')?raw:(f.def(c)||''); }
+    else { const n=num(raw); v[f.k]=isFinite(n)?n:(isFinite(num(f.def(c)))?num(f.def(c)):0); }
+  });
+  return v;
+}
+function lotRes(lot,v){
+  return lot.calc(v).filter(r=>!(r[1]===''||r[1]===0&&r[2]==='u'&&false)).map(r=>{
+    const val=(typeof r[1]==='number')?(r[2]==='u'?String(Math.round(r[1])):fmt(r[1]))+(r[2]?' '+r[2]:''):r[1];
+    return {l:r[0],v:val,big:!!r[3],zero:(typeof r[1]==='number'&&!(r[1]>0))||r[1]===''};
+  });
+}
+function lotResHTML(lot,v){
+  return lotRes(lot,v).filter(r=>!r.zero).map(r=>'<div class="lr'+(r.big?' big':'')+'"><span>'+esc(r.l)+'</span><b>'+esc(r.v)+'</b></div>').join('');
+}
+function lotHTML(lot){
+  const st=lotState(lot.id), c=lotCtx();
+  let h='<div class="card lot'+(st.on?' on':'')+'"><button class="lot-h" data-act="lotToggle" data-lot="'+lot.id+'"><span class="ic">'+lot.ico+'</span><b>'+lot.titre+'</b><i class="sw'+(st.on?' on':'')+'"></i></button>';
+  if(st.on){
+    const v=lotVals(lot,st);
+    h+='<div class="lot-b">';
+    lot.champs.forEach(f=>{
+      const raw=(st.f||{})[f.k]; const d=f.def(c);
+      if(f.t==='chips'){
+        h+='<div class="f"><label>'+f.l+'</label><div class="chips">'+f.opts.map(o=>'<button class="chip'+(v[f.k]===o?' on':'')+'" data-act="lotChip" data-lot="'+lot.id+'" data-f="'+f.k+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>';
+      } else if(f.t==='step'){
+        const hint=typeof f.hint==='function'?f.hint(c):f.hint, n=Math.round(v[f.k]);
+        h+='<div class="f lrow"><label>'+f.l+(hint?'<small>'+esc(hint)+'</small>':'')+'</label><div class="lin"><button class="qb" data-act="lotStep" data-lot="'+lot.id+'" data-f="'+f.k+'" data-d="-1">−</button><b class="qn">'+n+'</b><button class="qb" data-act="lotStep" data-lot="'+lot.id+'" data-f="'+f.k+'" data-d="1">+</button></div></div>';
+      } else {
+        h+='<div class="f lrow"><label>'+f.l+(f.hint?'<small>'+esc(typeof f.hint==='function'?f.hint(c):f.hint)+'</small>':'')+'</label><div class="lin"><input class="in" inputmode="decimal" data-lot="'+lot.id+'" data-f="'+f.k+'" value="'+esc(raw===undefined?'':raw)+'" placeholder="'+esc(d===''?'0':String(d).replace('.',','))+'"><span class="qu">'+f.u+'</span></div></div>';
+      }
+    });
+    h+='<div class="lres" data-res="'+lot.id+'">'+lotResHTML(lot,v)+'</div></div>';
+  }
+  return h+'</div>';
+}
+function vTravaux(){
+  const c=lotCtx();
+  return '<div class="wrap"><div class="card"><h2>Travaux globaux</h2><p class="hint" style="margin:0">Active un lot seulement s’il y a quelque chose à faire. Les valeurs grisées sont calculées depuis tes pièces ('+c.np+' pièce'+(c.np>1?'s':'')+(c.sol>0?' · '+fmt(c.sol)+' m²':'')+'). Tape un chiffre pour les remplacer.</p></div>'+
+    techCardHTML()+LOTS.map(lotHTML).join('')+'<div class="spacer"></div></div>';
+}
+function lotInput(el){
+  const lot=LOTS.find(l=>l.id===el.dataset.lot); if(!lot) return; const st=lotState(lot.id); st.f=st.f||{}; st.f[el.dataset.f]=el.value; saveSoon();
+  const box=$('[data-res="'+lot.id+'"]'); if(box) box.innerHTML=lotResHTML(lot,lotVals(lot,st));
+}
+function lotsDocHTML(d){
+  let h='';
+  const keep=D; D=d; // lotCtx lit D
+  try{
+    LOTS.forEach(lot=>{
+      const st=(d.lots||{})[lot.id]; if(!st||!st.on) return;
+      const v=lotVals(lot,st), rows=lotRes(lot,v).filter(r=>!r.zero);
+      if(!rows.length) return;
+      h+='<div class="d-room"><h4><span>'+lot.ico+' '+esc(lot.titre)+'</span></h4><table class="d-t"><tbody>'+rows.map(r=>'<tr><td'+(r.big?' style="font-weight:700"':'')+'>'+esc(r.l)+'</td><td class="r"'+(r.big?' style="font-weight:700"':'')+'>'+esc(r.v)+'</td></tr>').join('')+'</tbody></table></div>';
+    });
+  }finally{ D=keep; }
+  return h?'<div class="d-sec">Travaux globaux — base de chiffrage</div>'+h:'';
+}
+
+/* =====================================================================
+   FEUILLES (fenêtres du bas) + VISIONNEUSE PHOTO
+   ===================================================================== */
+function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.classList.add('on'); $('#sheetBg').classList.add('on'); s.scrollTop=0; }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
+
+let lbKey=null, lbId=null;
+async function openLB(k,id){
+  lbKey=k; lbId=id;
+  const b=$('#lbDel'); b.classList.remove('armed'); b.textContent='Supprimer la photo';
+  $('#lb').classList.add('on');
+  try{ $('#lbImg').src=(await photoURL(id))||''; }catch(e){}
+}
+function closeLB(){ $('#lb').classList.remove('on'); $('#lbImg').removeAttribute('src'); }
+
+/* =====================================================================
+   DOSSIERS : mise de côté, reprise, remise à zéro
+   ===================================================================== */
+async function refreshCount(){
+  try{ const k=await DB.keys('arch'); const n=$('#nDoss'); n.style.display=k.length?'flex':'none'; n.textContent=k.length; }catch(e){}
+}
+async function parquer(exceptId){
+  /* met le dossier en cours de côté (sans rien perdre) avant d'en ouvrir un autre */
+  planSnapshot();
+  if(!D||isEmpty(D)||D.id===exceptId) return;
+  const d=clone(D); d.statut=d.statut||'brouillon'; d.updated=Date.now();
+  await DB.put('arch',d); refreshCount();
+}
+async function chargerDansEditeur(rec){
+  D=normalize(rec); D.statut=D.statut||'brouillon'; openRoom=null;
+  await DB.put('draft',D,'cur'); dirty=false;
+  planLoad(); renderAll(); updBadges(); titleUpdate(); setStatus('Dossier rouvert');
+}
+async function remiseAZero(){
+  D=newDossier(); openRoom=null; dirty=false;
+  await DB.put('draft',D,'cur');
+  planLoad(); renderAll(); updBadges(); titleUpdate(); setStatus('Prêt');
+}
+
+let dossCache=[];
+function dossRow(a,isCur){
+  const s=a.pieces.reduce((t,p)=>t+surface(p),0);
+  const sub=[fmtDate(a.client.date||a.updated),a.pieces.length?a.pieces.length+' pièce'+(a.pieces.length>1?'s':''):'',s>0?fmt(s)+' m²':''].filter(Boolean).join(' · ');
+  const pill=isCur?'<span class="pill mid">En cours</span>':(a.statut==='termine'?'<span class="pill ok">Terminé</span>':'<span class="pill mid">Brouillon</span>');
+  return '<button class="dl" data-act="openDossier" data-id="'+a.id+'"><div class="ti"><b>'+esc(a.client.nom||'Sans nom')+'</b><small>'+esc(a.client.adresse||'—')+'</small><small>'+esc(sub)+'</small></div>'+pill+'</button>';
+}
+function renderDossList(){
+  const q=(($('#dossSearch')||{}).value||'').trim().toLowerCase();
+  const box=$('#dossList'); if(!box) return;
+  const rows=dossCache.filter(x=>!q||(x.d.client.nom+' '+x.d.client.adresse).toLowerCase().includes(q));
+  box.innerHTML=rows.length?rows.map(x=>dossRow(x.d,x.cur)).join(''):'<div class="empty">'+(dossCache.length?'Aucun résultat.':'Aucun dossier enregistré.')+'</div>';
+}
+async function openDossiers(){
+  planSnapshot();
+  let arch=[]; try{ arch=(await DB.all('arch')).map(normalize); }catch(e){}
+  arch.sort((a,b)=>b.updated-a.updated);
+  dossCache=[];
+  if(!isEmpty(D)) dossCache.push({d:D,cur:true});
+  arch.filter(a=>a.id!==D.id).forEach(a=>dossCache.push({d:a,cur:false}));
+  openSheet('<h3>Dossiers</h3><p class="sub">'+dossCache.length+' dossier'+(dossCache.length>1?'s':'')+'</p>'+
+    (dossCache.length>4?'<div class="f"><input class="in" id="dossSearch" placeholder="Rechercher un nom, une adresse…"></div>':'')+
+    (!isEmpty(D)?'<button class="btn pri" data-act="newDossier" style="margin-bottom:14px">＋ Nouveau dossier (celui-ci est mis de côté)</button>':'')+
+    '<div id="dossList"></div>'+
+    '<div class="f" style="margin-top:16px"><label>Photos</label><div class="chips"><button class="chip'+(shareEnabled()?' on':'')+'" data-act="toggleShare">Proposer d’enregistrer dans Photos</button></div></div>'+
+    '<button class="btn" data-act="sheetClose" style="margin-top:6px">Fermer</button>');
+  renderDossList();
+}
+
+/* =====================================================================
+   TERMINER : document → archive → remise à zéro
+   ===================================================================== */
+let mqList=[];
+function openManques(m){
+  mqList=m.slice(0,12);
+  openSheet('<h3>Avant de terminer</h3><p class="sub">'+m.length+' point'+(m.length>1?'s':'')+' à vérifier. Touche pour y aller.</p>'+
+    mqList.map((x,i)=>'<button class="mq'+(x.req?' req':'')+'" data-act="goMq" data-i="'+i+'"><i>'+(x.req?'❗':'⚠️')+'</i><span>'+esc(x.txt)+'</span></button>').join('')+
+    (m.length>12?'<p class="hint">… et '+(m.length-12)+' autre'+(m.length-12>1?'s':'')+'</p>':'')+
+    '<div style="height:12px"></div><button class="btn grn" data-act="terminerForce">Terminer quand même</button>'+
+    '<button class="btn" data-act="sheetClose">Retourner compléter</button>');
+}
+async function terminer(force){
+  planSnapshot(); await doSave();
+  if(isEmpty(D)){ toast('Le dossier est vide'); return; }
+  const m=manques(D);
+  if(!force&&m.length){ openManques(m); return; }
+  closeSheet(); busy(true,'Création du document…');
+  try{
+    D.planImages=[]; D.surfaces=[];
+    const w=planWin();
+    if(w){
+      try{
+        const imgs=w.MTSPlan.images();
+        D.surfaces=clone(w.MTSPlan.surfaces());
+        for(const it of imgs){ const b=await (await fetch(it.img)).blob(); const id=uid(); await DB.put('photos',b,id); D.planImages.push({nom:it.nom,id:id}); }
+      }catch(e){}
+    }
+    D.statut='termine'; D.termine=Date.now(); D.updated=Date.now();
+    await DB.put('arch',clone(D)); refreshCount();   /* 1) enregistré … */
+    const id=D.id;
+    await remiseAZero(); showTab('client');   /* 2) … puis l'appli repart de zéro */
+    busy(false);
+    await openDoc(id,true);
+    gc();
+  }catch(e){ busy(false); toast('⚠ Échec de l’enregistrement, rien n’est perdu'); }
+}
+
+/* =====================================================================
+   DOCUMENT (rapport propre, annotable, imprimable en PDF)
+   ===================================================================== */
+const kv=(l,v)=>v?'<div class="kv"><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>':'';
+const money=v=>{ const n=num(v); return n>=0?n.toLocaleString('fr-FR')+' €':String(v); };
+const stCls=e=>({'Neuf':'ok','Bon':'ok','Moyen':'mid','À refaire':'bad'}[e]||'');
+const ed=(path,val,ph)=>'<div class="ed" data-ep="'+path+'" data-ph="'+esc(ph)+'">'+esc(val)+'</div>';
+function docPhotos(ids,d){
+  if(!ids.length) return '';
+  return '<div class="d-ph">'+ids.map(id=>'<figure><img data-pid="'+id+'" alt=""><figcaption class="ed" data-ep="legendes.'+id+'" data-ph="Légende…">'+esc(d.legendes[id]||'')+'</figcaption></figure>').join('')+'</div>';
+}
+function docHTML(d){
+  const c=d.client, E=ENTREPRISE;
+  const date=fmtDate(c.date)||fmtDate(d.termine||d.updated);
+  const sol=d.pieces.reduce((s,p)=>s+surface(p),0);
+  let h='<div class="d-h"><div class="d-co"><b>'+esc(E.nom)+'</b><span>'+esc(E.ligne)+'</span><span>'+esc(E.adresse)+'</span><span>'+esc(E.tel)+' · '+esc(E.mail)+'</span></div>'+
+    '<div class="d-ti"><b>RAPPORT DE VISITE</b><span>'+esc(date)+'</span></div></div>';
+
+  h+='<div class="d-sec">Client et chantier</div><div class="d-grid">'+
+    kv('Client',c.nom)+kv('Téléphone',c.tel)+kv('Adresse du chantier',c.adresse)+kv('Email',c.email)+
+    kv('Projet',c.projets.join(', '))+kv('Délai souhaité',c.delai)+kv('Budget du client',c.budget?money(c.budget):'')+
+    kv('Le bien',[c.type,c.etage?'étage '+c.etage:'',c.surface?c.surface+' m²':''].filter(Boolean).join(' · '))+'</div>';
+  h+='<div class="d-tiles"><div><b>'+d.pieces.length+'</b><span>pièce'+(d.pieces.length>1?'s':'')+'</span></div><div><b>'+(sol>0?fmt(sol):'—')+'</b><span>m² mesurés</span></div><div><b>'+countPhotos(d)+'</b><span>photo'+(countPhotos(d)>1?'s':'')+'</span></div></div>';
+  if(d.photos.length) h+=docPhotos(d.photos,d);
+
+  if(d.pieces.length){
+    h+='<div class="d-sec">Pièces visitées</div>';
+    d.pieces.forEach(p=>{
+      const s=surface(p), m=murs(p), dims=[];
+      if(num(p.L)>0&&num(p.l)>0) dims.push(fmt(num(p.L))+' × '+fmt(num(p.l))+' m');
+      if(m>0) dims.push('murs ≈ '+fmt(m)+' m²');
+      if(p.etat) dims.push('état : '+p.etat);
+      h+='<div class="d-room"><h4><span>'+esc(p.nom)+'</span><em>'+(s>0?fmt(s)+' m²':'')+'</em></h4>'+
+        (dims.length?'<div style="color:#4B5563;font-size:13px">'+esc(dims.join('   ·   '))+'</div>':'')+
+        (p.travaux.length?'<div class="d-tags">'+p.travaux.map(t=>'<span>'+esc(t.indexOf(' : ')>0?t.split(' : ')[0]+' : '+qLabel(p,t)+(detTxt(p,t)?' ('+detTxt(p,t)+')':''):t)+'</span>').join('')+'</div>':'')+
+        ed('pieces.'+p.id+'.note',p.note,'Ajouter une annotation…')+docPhotos(p.photos,d)+'</div>';
+    });
+  }
+  h+=lotsDocHTML(d);
+  (function(){
+    const R={}; d.pieces.forEach(p=>(p.travaux||[]).forEach(v=>{
+      const i=v.indexOf(' : '); if(i<0) return; const t=v.slice(0,i), l=v.slice(i+3), u=(ITEM[v]||{}).u||'';
+      const k=v; R[k]=R[k]||{t:t,l:l,u:u,n:0,q:0,pcs:[]}; R[k].n++; R[k].pcs.push(p.nom+(detTxt(p,v)?' ('+detTxt(p,v)+')':''));
+      const q=num((p.qte||{})[v]); if(u&&q>0) R[k].q+=q; }));
+    const rows=Object.values(R); if(!rows.length) return;
+    rows.sort((a,b)=>TRADES.findIndex(x=>x[0]===a.t)-TRADES.findIndex(x=>x[0]===b.t));
+    h+='<div class="d-sec">Récapitulatif par métier</div><table class="d-t"><thead><tr><th>Métier</th><th>Poste</th><th>Pièces</th><th class="r">Quantité</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td>'+esc(r.t)+'</td><td>'+esc(r.l)+'</td><td>'+esc(r.pcs.join(' · '))+'</td><td class="r">'+(r.u&&r.q>0?(r.u==='u'?String(r.q)+' u':fmt(r.q)+' '+r.u):'—')+'</td></tr>').join('')+'</tbody></table>';
+  })();
+  if(d.planImages.length){
+    h+='<div class="d-sec">Plans</div>';
+    d.planImages.forEach(x=>{ h+='<div class="d-plan"><img data-pid="'+x.id+'" alt=""><p>'+esc(x.nom)+'</p></div>'; });
+  }
+  if(d.surfaces.length){
+    h+='<table class="d-t"><thead><tr><th>Pièce (plan)</th><th class="r">Sol m²</th><th class="r">Murs m²</th><th class="r">Plinthes ml</th></tr></thead><tbody>'+
+      d.surfaces.map(s=>'<tr><td>'+esc(s.piece)+(s.ext?' <i>(ext.)</i>':'')+'</td><td class="r">'+fmt(s.sol)+'</td><td class="r">'+(s.ext?'—':fmt(s.murs))+'</td><td class="r">'+(s.ext?'—':fmt(s.plinthes))+'</td></tr>').join('')+'</tbody></table>';
+  }
+  const techRows=TECH.filter(([k])=>{ const t=d.tech[k]; return t.etat||t.note||t.type||t.photos.length; });
+  if(techRows.length){
+    h+='<div class="d-sec">État des installations</div>';
+    techRows.forEach(([k,l])=>{ const t=d.tech[k];
+      h+='<div class="d-room"><h4><span>'+l+(t.type?' · '+esc(t.type):'')+'</span><em>'+(t.etat?'<span class="st '+stCls(t.etat)+'">'+esc(t.etat)+'</span>':'')+'</em></h4>'+
+        ed('tech.'+k+'.note',t.note,'Ajouter une annotation…')+docPhotos(t.photos,d)+'</div>'; });
+  }
+  if(d.verifs.length) h+='<div class="d-sec">Constats</div><div class="d-tags">'+d.verifs.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  if(d.contraintes.length) h+='<div class="d-sec">Contraintes du chantier</div><div class="d-tags">'+d.contraintes.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
+  h+='<div class="d-opt'+(d.notes?'':' empty')+'"><div class="d-sec">Notes générales</div>'+ed('notes',d.notes,'Notes générales…')+'</div>';
+  h+='<div class="d-opt'+(d.remarques?'':' empty')+'"><div class="d-sec">Remarques et annotations</div>'+ed('remarques',d.remarques,'Ajouter des remarques…')+'</div>';
+  h+='<div class="d-ft"><span>'+esc(E.nom)+' · '+esc(E.tel)+' · '+esc(E.mail)+'</span><span>Établi le '+esc(fmtDate(d.termine||d.updated))+'</span></div>';
+  return h;
+}
+function setDocEdit(on){
+  docEditing=!!on;
+  const pg=$('#docPage'); pg.classList.toggle('editing',docEditing);
+  $$('.ed',pg).forEach(e=>{ e.contentEditable=docEditing?'true':'false'; });
+  const b=$('#btnAnnoter'); b.classList.toggle('on',docEditing); b.textContent=docEditing?'✓ Terminé':'✎ Annoter';
+}
+async function openDoc(id,fresh){
+  let rec=null; try{ rec=await DB.get('arch',id); }catch(e){}
+  if(!rec){ toast('Dossier introuvable'); return; }
+  viewDoc=normalize(rec);
+  const pg=$('#docPage'); pg.innerHTML=docHTML(viewDoc); hydrate(pg);
+  setDocEdit(false);
+  $('#saved').style.display=fresh?'flex':'none';
+  const dd=$('#docDel'); dd.classList.remove('armed'); dd.textContent='Supprimer ce dossier';
+  $('#doc').classList.add('on'); $('#docScroll').scrollTop=0;
+}
+let docT=null, docDirty=false;
+function docSaveSoon(){ docDirty=true; clearTimeout(docT); docT=setTimeout(docFlush,500); }
+async function docFlush(){
+  clearTimeout(docT); if(!docDirty||!viewDoc) return;
+  docDirty=false; viewDoc.updated=Date.now();
+  try{ await DB.put('arch',clone(viewDoc)); }catch(e){ docDirty=true; toast('⚠ Sauvegarde impossible'); }
+}
+async function closeDoc(){
+  await docFlush(); setDocEdit(false);
+  $('#doc').classList.remove('on'); viewDoc=null;
+}
+function docPrint(){
+  setDocEdit(false);
+  const old=document.title; const c=viewDoc?viewDoc.client:{};
+  document.title='Rapport de visite - '+(c.nom||'client')+' - '+(c.date||todayISO());
+  window.print();
+  setTimeout(()=>{ document.title=old; },1500);
+}
+
+/* =====================================================================
+   REPRISE DES ANCIENS DOSSIERS (ancienne version de l'appli)
+   ===================================================================== */
+async function dataToId(u){
+  if(!u||typeof u!=='string'||u.indexOf('data:')!==0) return null;
+  const b=await (await fetch(u)).blob(); const id=uid(); await DB.put('photos',b,id); return id;
+}
+const mapEtat=s=>({'Mauvais':'À refaire'}[s]||s||'');
+async function convertOld(o){
+  const d=o.d||{}, nd=newDossier(), c=d.client||{};
+  if(o.id) nd.id='old'+o.id;
+  Object.assign(nd.client,{nom:c.name||'',tel:c.phone||'',email:c.email||'',adresse:c.address||'',date:c.visitDate||todayISO(),budget:c.budget||'',annee:c.buildYear||'',type:c.propertyType||'',surface:c.totalArea||''});
+  for(const r of (d.rooms||[])){
+    const p=newRoom(r.name||'Pièce'); p.L=r.length||''; p.l=r.width||''; p.m2=r.area||''; p.note=r.notes||'';
+    for(const ph of (r.photos||[])){ const id=await dataToId(ph); if(id) p.photos.push(id); }
+    nd.pieces.push(p);
+  }
+  const t=d.technical||{}, sp=d.statePhotos||{};
+  [['elec','electric'],['plomb','plumbing'],['chauf','heating']].forEach(([k,ok])=>{ const x=t[ok]||{}; nd.tech[k].etat=mapEtat(x.state); nd.tech[k].type=x.type||''; nd.tech[k].note=x.notes||''; });
+  for(const [k,ok] of [['elec','electric'],['plomb','plumbing'],['chauf','heating']]){
+    for(const ph of (sp[ok]||[])){ const id=await dataToId(ph); if(id) nd.tech[k].photos.push(id); }
+  }
+  nd.verifs=(d.checklist&&d.checklist.items)||[]; nd.notes=(d.checklist&&d.checklist.notes)||'';
+  nd.statut=o.st; nd.termine=typeof o.id==='number'?o.id:Date.now(); nd.updated=nd.termine; nd.created=nd.termine;
+  return nd;
+}
+async function migrateOld(){
+  try{ if(localStorage.getItem('mts_migrated_v2')) return 0; }catch(e){ return 0; }
+  let n=0;
+  try{
+    const olds=[];
+    (JSON.parse(localStorage.getItem('archives')||'[]')||[]).forEach(a=>{ if(a&&a.data) olds.push({d:a.data,id:a.id,st:'termine'}); });
+    const cur=JSON.parse(localStorage.getItem('devisData')||'null');
+    if(cur&&cur.client&&(cur.client.name||cur.client.phone||(cur.rooms&&cur.rooms.length))) olds.push({d:cur,st:'brouillon'});
+    for(const o of olds){ try{ await DB.put('arch',await convertOld(o)); n++; }catch(e){} }
+  }catch(e){}
+  try{ localStorage.setItem('mts_migrated_v2','1'); }catch(e){}
+  return n;
+}
+
+/* =====================================================================
+   ACTIONS (tous les boutons passent par ici)
+   ===================================================================== */
+function afterChange(k){ saveSoon(); renderCurrent(); updBadges(); if(k==='client.nom') titleUpdate(); }
+const ACT={
+  tab(el){ showTab(el.dataset.tab); },
+  trade(el){ const k=el.dataset.key; if(openTrades.has(k)) openTrades.delete(k); else openTrades.add(k); renderCurrent(); },
+  one(el){ const k=el.dataset.k, v=el.dataset.v; setPath(D,k,getPath(D,k)===v?'':v); afterChange(k); },
+  multi(el){ const k=el.dataset.k, v=el.dataset.v, a=getPath(D,k); if(!Array.isArray(a)) return; const i=a.indexOf(v); const rm=m=>m&&getPath(D,'pieces.'+m[1]);
+    const m=k.match(/^pieces\.([^.]+)\.travaux$/), p=m&&getPath(D,'pieces.'+m[1]);
+    if(i>=0){ a.splice(i,1); if(p&&p.qte) delete p.qte[v]; if(p&&p.det) delete p.det[v]; }
+    else { a.push(v); if(p){ if(!p.qte) p.qte={}; const it=ITEM[v];
+      if(it&&it.u==='u') p.qte[v]='1';
+      else if(it&&it.u==='m²'&&it.pre){ const x=it.pre==='M'?murs(p):surface(p); if(x>0) p.qte[v]=String(Math.round(x*100)/100).replace('.',','); } } }
+    afterChange(k); },
+  detOpt(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.det=p.det||{}; const d=p.det[el.dataset.v]=p.det[el.dataset.v]||{}; const g=el.dataset.g; d[g]=(d[g]===el.dataset.o)?'':el.dataset.o; saveSoon(); renderCurrent(); },
+  qinc(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.qte=p.qte||{}; p.qte[el.dataset.v]=String((parseInt(p.qte[el.dataset.v])||1)+1); saveSoon(); renderCurrent(); },
+  qdec(el){ const p=getPath(D,'pieces.'+el.dataset.room); if(!p) return; p.qte=p.qte||{}; const n=(parseInt(p.qte[el.dataset.v])||1)-1; if(n<1) return; p.qte[el.dataset.v]=String(n); saveSoon(); renderCurrent(); },
+  pick(el){ photoTarget=el.dataset.k; $('#fileIn').click(); },
+  lb(el){ openLB(el.dataset.k,el.dataset.id); },
+  lbClose(){ closeLB(); },
+  lbDel(el){ twoTap(el,()=>{ const a=getPath(D,lbKey); if(Array.isArray(a)){ const i=a.indexOf(lbId); if(i>=0) a.splice(i,1); } saveSoon(true); closeLB(); renderCurrent(); updBadges(); }); },
+  addroom(el){
+    const base=el.dataset.v==='Autre pièce'?'Pièce':el.dataset.v;
+    const used=new Set(D.pieces.map(p=>p.nom)); let nom=base;
+    if(base==='Chambre'||used.has(base)){ for(let i=(base==='Chambre'?1:2);;i++){ nom=base+' '+i; if(!used.has(nom)) break; } }
+    const p=newRoom(nom); D.pieces.push(p); openRoom=p.id; saveSoon(true); renderCurrent(); updBadges();
+    setTimeout(()=>{ const t=$('[data-ti="'+p.id+'"]'); if(t) t.scrollIntoView({block:'start',behavior:'smooth'}); },80);
+  },
+  room(el){ openRoom=(openRoom===el.dataset.id)?null:el.dataset.id; renderCurrent(); },
+  delRoom(el){ twoTap(el,()=>{ D.pieces=D.pieces.filter(p=>p.id!==el.dataset.id); openRoom=null; saveSoon(true); renderCurrent(); updBadges(); }); },
+  terminer(){ terminer(false); },
+  terminerForce(){ terminer(true); },
+  goMq(el){ const x=mqList[+el.dataset.i]; closeSheet(); if(!x) return; if(x.room) openRoom=x.room; showTab(x.tab); if(x.room) setTimeout(()=>{ const t=$('[data-ti="'+x.room+'"]'); if(t) t.scrollIntoView({block:'start'}); },80); },
+  sheetClose(){ closeSheet(); },
+  dossiers(){ openDossiers(); },
+  newDossier(){ (async()=>{ await parquer(null); closeSheet(); await remiseAZero(); showTab('client'); toast('Dossier mis de côté. Nouveau dossier prêt.'); })(); },
+  openDossier(el){
+    const id=el.dataset.id;
+    (async()=>{
+      if(D&&id===D.id){ closeSheet(); return; }
+      let rec=null; try{ rec=await DB.get('arch',id); }catch(e){}
+      if(!rec){ toast('Dossier introuvable'); return; }
+      closeSheet();
+      if(rec.statut==='termine') await openDoc(id,false);
+      else { await parquer(id); await chargerDansEditeur(rec); showTab('client'); toast('Brouillon rouvert'); }
+    })();
+  },
+  toggleShare(el){ try{ localStorage.setItem('mts_sharebar',shareEnabled()?'0':'1'); }catch(e){} el.classList.toggle('on',shareEnabled()); },
+  sharePhotos(){
+    const files=pendingShare.slice(); if(!files.length) return;
+    navigator.share({files:files}).then(()=>{ pendingShare=[]; $('#shareBar').classList.remove('on'); }).catch(()=>{});
+  },
+  shareClose(){ pendingShare=[]; $('#shareBar').classList.remove('on'); },
+  docClose(){ closeDoc(); },
+  docEdit(){ setDocEdit(!docEditing); },
+  docPrint(){ docPrint(); },
+  docModify(){ (async()=>{ if(!viewDoc) return; await docFlush(); const rec=clone(viewDoc); await parquer(rec.id); await closeDoc(); await chargerDansEditeur(rec); showTab('client'); toast('Dossier rouvert pour modification'); })(); },
+  docDelete(el){ twoTap(el,async()=>{ if(!viewDoc) return; const id=viewDoc.id; docDirty=false; await DB.del('arch',id); refreshCount(); await closeDoc(); gc(); toast('Dossier supprimé'); }); }
+};
+ACT.lotToggle=function(el){ const lot=LOTS.find(l=>l.id===el.dataset.lot), st=lotState(lot.id); st.on=!st.on; saveSoon(); renderCurrent(); updBadges(); };
+ACT.lotStep=function(el){ const lot=LOTS.find(l=>l.id===el.dataset.lot), st=lotState(lot.id); st.f=st.f||{}; const v=lotVals(lot,st); const n=Math.max(0,Math.round(v[el.dataset.f])+(+el.dataset.d)); st.f[el.dataset.f]=String(n); saveSoon(); renderCurrent(); };
+ACT.lotChip=function(el){ const st=lotState(el.dataset.lot); st.f=st.f||{}; st.f[el.dataset.f]=(st.f[el.dataset.f]===el.dataset.v)?'':el.dataset.v; saveSoon(); renderCurrent(); };
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const f=ACT[el.dataset.act]; if(f){ e.preventDefault(); f(el,e); }
+});
+
+/* ---------- saisie dans les champs ---------- */
+function onField(el){
+  const k=el.dataset.k; setPath(D,k,el.value); saveSoon();
+  let m;
+  if(k==='client.nom') titleUpdate();
+  if(k.indexOf('client.')===0) updBadges();
+  if((m=k.match(/^pieces\.([^.]+)\.(L|l|H|m2)$/))){
+    const p=getPath(D,'pieces.'+m[1]);
+    if(p){
+      const c=$('[data-calc="'+m[1]+'"]'); if(c) c.textContent=calcTxt(p);
+      const w=$('[data-llwrap="'+m[1]+'"]'); if(w) w.classList.toggle('has-ll',num(p.L)>0&&num(p.l)>0);
+      const mt=$('[data-meta="'+m[1]+'"]'); if(mt) mt.textContent=roomMeta(p);
+    }
+  }
+  if((m=k.match(/^pieces\.([^.]+)\.nom$/))){ const t=$('[data-ti="'+m[1]+'"]'); if(t) t.textContent=el.value||'Pièce'; }
+}
+function onDocEdit(el){
+  if(!viewDoc) return;
+  let v=el.innerText; if(!v.trim()){ v=''; }
+  setPath(viewDoc,el.dataset.ep,v);
+  docSaveSoon();
+}
+document.addEventListener('input',e=>{
+  const el=e.target; if(!el||!el.dataset) return;
+  if(el.dataset.k) onField(el);
+  else if(el.dataset.lot) lotInput(el);
+  else if(el.dataset.dv){ const p=getPath(D,'pieces.'+el.dataset.room); if(p){ p.det=p.det||{}; (p.det[el.dataset.dv]=p.det[el.dataset.dv]||{})._n=el.value; saveSoon(); } }
+  else if(el.dataset.qv){ const p=getPath(D,'pieces.'+el.dataset.room); if(p){ p.qte=p.qte||{}; p.qte[el.dataset.qv]=el.value; saveSoon(); } }
+  else if(el.dataset.ep) onDocEdit(el);
+  else if(el.id==='dossSearch') renderDossList();
+});
+document.addEventListener('change',e=>{
+  const el=e.target, k=el&&el.dataset&&el.dataset.k, m=k&&k.match(/^pieces\.([^.]+)\.nom$/);
+  if(m){ const p=getPath(D,'pieces.'+m[1]), box=$('[data-tags="'+m[1]+'"]'); if(p&&box) box.innerHTML=tradesHTML(p); }
+});
+$('#fileIn').addEventListener('change',e=>{
+  const files=Array.from(e.target.files||[]); e.target.value='';
+  if(files.length&&photoTarget) addPhotos(files,photoTarget);
+});
+window.addEventListener('beforeprint',()=>{ if(docEditing) setDocEdit(false); });
+
+/* ---------- on quitte la page : tout est écrit ---------- */
+function flush(){ planSnapshot(); doSave(); docFlush(); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flush(); });
+window.addEventListener('pagehide',flush);
+setInterval(()=>{ if(tab==='plan'&&!$('#doc').classList.contains('on')) planSnapshot(); },2500);
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+async function boot(){
+  try{ await DB.open(); if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }
+  catch(e){ setStatus('⚠ Stockage indisponible',true); }
+  let rec=null; try{ rec=await DB.get('draft','cur'); }catch(e){}
+  const hadDraft=!!rec;
+  D=rec?normalize(rec):newDossier();
+
+  const f=$('#planFrame');
+  const frameLoaded=new Promise(res=>{ f.addEventListener('load',()=>res(true),{once:true}); setTimeout(()=>res(false),6000); f.src='plan-2d-mts.html?v='+V; });
+  const migrated=await migrateOld();
+  await frameLoaded;
+  planReady=!!planWin();
+  if(planReady){
+    if(!hadDraft&&!D.plan){ try{ const p=planWin().MTSPlan.lire(); if(planCount(p)) D.plan=clone(p); }catch(e){} }
+    planLoad();
+  } else { f.style.display='none'; $('#planMissing').style.display='block'; }
+
+  renderAll(); updBadges(); titleUpdate(); setStatus('Prêt'); refreshCount();
+  if(!hadDraft) saveSoon(true);
+  if(migrated) toast(migrated+' ancien'+(migrated>1?'s':'')+' dossier'+(migrated>1?'s':'')+' repris dans Dossiers',4000);
+  gc();
+}
+boot();
+})();
+</script>
+</body>
+</html>
